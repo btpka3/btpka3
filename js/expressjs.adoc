@@ -1,0 +1,31 @@
+https://expressjs.com/
+
+== Express 与 Koa 对比
+
+两者均出自 Express 原班团队，都是轻量级 Node.js Web 框架（Koa 官网：https://koajs.com/#introduction）。
+
+[cols="1,2,2",options="header"]
+|===
+|维度 |Express |Koa
+
+|定位
+|快速、极简、无约束
+|下一代框架：更小、更富表达力、更健壮
+
+|当前版本
+|v5.x（Express 5 起支持 async 路由）
+|v3.x（仅支持 async 中间件，要求 Node ≥ 18）
+
+|核心抽象
+|app / Router / req / res
+|app / Context / ctx.request / ctx.response
+
+|中间件模型
+|线性流水线，单向执行
+|洋葱模型（cascading），await 后可沿原路向上返回
+|===
+
+主要差异：
+
+- Express 核心只做路由，body 解析、cookie、静态文件等全靠中间件拼装（body-parser、cookie-parser、serve-static 等）；生态最大、上手最容易。
+- Koa 内置 cookies、内容协商、缓存新鲜度、代理、重定向、错误处理等常用 HTTP 能力，前后置逻辑（耗时统计、事务回滚）表达力更强，但路由需另装 `@koa/router`。

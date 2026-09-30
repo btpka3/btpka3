@@ -343,3 +343,112 @@ Error: a network file system with user namespaces is not supported.  Please use 
 /usr/lib/sa/sa2
 /usr/lib/sa/sadc
 ----
+
+
+== 不可变 (Immutable OS)
+
+常规安装下的 Alpine Linux 不是不可变操作系统；但它天生拥有一个极为特殊的“无盘（Diskless）模式”，行为与不可变系统几乎一致。
+
+
+在 Docker 和容器世界中，镜像层（Image Layers）本身天然是只读且不可变的。但是，容器运行时（Container Runtime）默认会在只读镜像之上挂载一个“可写层（R/W Layer）”。
+
+如果你的应用容器被入侵，黑客依然可以在可写层执行 apk add curl、下载挖矿脚本、修改系统配置或篡改代码文件。这种状态下，容器就失去了“不可变性”。
+
+要让基于 Alpine 的 Docker 容器具备与上文 Immutable OS 类似的绝对不可变性，需要从运行时锁定（Runtime）、**构建期固化（Build-time）以及镜像供应链（Supply Chain）**三个维度协同实现：
+
+
+
+=== 一、 运行时锁定：强制只读根文件系统（核心操作）
+
+. 使用 --read-only 标志
++
+启动容器时，彻底关闭 OverlayFS 的容器可写层，让整个 Alpine 根文件系统变成物理只读：
++
+[source,shell]
+----
+docker run -d \
+  --name my-alpine-app \
+  --read-only \
+  --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  --tmpfs /run:rw,noexec,nosuid,size=16m \
+  -v app-data:/var/log/app:rw \
+  my-alpine-image
+----
++
+* `--read-only`：核心参数。容器内的任何进程如果尝试创建文件、修改文件、使用 apk add，系统会直接抛出 Read-only file system 错误并阻断。
+* `--tmpfs`（内存临时挂载）：许多应用（如 Nginx、Node.js、Python）在启动时必须往 /tmp 或 /run 写入 pid、sock 或临时缓存。通过将其挂载为临时的 tmpfs（内存盘），既满足*  了应用的运行需求，又保证了容器一旦销毁或重启，这些临时数据立刻物理抹除，系统绝无状态残留。加上 noexec 可以防止攻击者在 /tmp 里执行恶意脚本。
+数据持久化解耦（-v）：真正的持久化业务数据，必须挂载外部只读或专用的持久化存储卷（Volume），将“状态”与“系统”彻底剥离。
+
+. Kubernetes 环境下的标准配置
++
+在 Kubernetes Pod 中，这属于标准的基线安全规范（Pod Security Standards）：
++
+[source,yaml]
+ ----
+ spec:
+  containers:
+  - name: alpine-app
+    image: my-alpine-image
+    securityContext:
+      readOnlyRootFilesystem: true  # 核心：容器根文件系统不可变
+      allowPrivilegeEscalation: false
+      runAsNonRoot: true
+    volumeMounts:
+    - mountPath: /tmp
+      name: temp-volume
+  volumes:
+  - name: temp-volume
+    emptyDir:
+      medium: Memory # 相当于 tmpfs
+----
+
+=== 二、 构建期固化：剥离动态变更工具（自毁机制）
+传统的 Alpine 镜像内自带包管理器 apk 和 Shell 工具。要做到不可变，最佳实践是在镜像构建的最后一步“卸磨杀驴”：
+
+. 移除包管理器与管理权限
++
+在 Dockerfile 完成依赖安装后，直接删除 apk 二进制与缓存，让容器内失去再次安装任何软件的能力：
++
+[source,dockerfile]
+----
+FROM alpine:3.20
+
+# 1. 安装必要的生产依赖
+RUN apk update && apk add --no-cache \
+    python3 \
+    py3-pip \
+    # 2. 安装完后，物理删除 apk 包管理器自身，抹除包操作能力
+    && rm -rf /sbin/apk /etc/apk /lib/apk /var/cache/apk
+
+# 3. 剥离 root 权限，切换到普通只读用户
+RUN adduser -D -u 10001 appuser
+USER appuser
+
+ENTRYPOINT ["python3", "-m", "http.server", "8080"]
+----
+此时，即便攻击者通过应用漏洞拿到了终端执行权，由于系统中既没有 root 权限，也没有 apk，文件系统还是只读的，系统被篡改的可能性几乎降到了零。
++
+* 演进为“Distroless”风格（移除 Shell）
++
+如果在上述基础上，再将 /bin/sh 和 /bin/ash 也一并剥离（或只保留二进制应用），就变成了类似 Google Distroless 或 Chainguard 的“无 Shell 不可变容器”：
+没有 Shell，就没有解释执行环境，无法运行黑客注入的 Shell 脚本。
+
+
+=== 三、 供应链层面：镜像摘要（Digest）锁定与内容验签
+在交付链路上，“不可变”意味着相同标识引用的内容永远不可被篡改或覆盖：
+
+. 放弃动态 Tag，使用 SHA256 Digest 固定基底
++
+alpine:latest 或 alpine:3.20 都是可变的标签（Mutable Tag），上游随时可以推送新构建覆盖它。要实现真正不可变、可复现的构建，必须使用 SHA256 摘要：
++
+[source,dockerfile]
+----
+# 严禁使用 FROM alpine:latest
+# 锁定具体的不可变内容哈希：
+FROM alpine@sha256:beefdbd8a1da6d2915566fde36db9db0b524eb737fc57cd13675d298b6a322a1
+----
+
+. 使用 Cosign (Sigstore) 签名校验
++
+在现代 CI/CD 流程中，镜像构建完成后使用私钥签名；Kubernetes 准入控制器（如 Kyverno 或 Cosign Admission Controller）只允许部署通过数字签名的 Alpine 镜像，防止镜像在 Harbor / Docker Hub 等仓库中被中间人静默替换。
+

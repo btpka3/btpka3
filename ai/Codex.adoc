@@ -1,8 +1,9 @@
 * link:https://developers.openai.com/codex/cli[CodeX-CLI]
-
+* link:http://openai.com/zh-Hans-CN/codex/[codex]
 
 [source,shell]
 ----
+# CLI
 pnpm i -g @openai/codex
 
 ~/.codex/config.toml
@@ -53,7 +54,7 @@ model_provider = "internal"
 # 定义内网模型提供商
 [model_providers.internal]
 name = "Internal LLM"
-base_url = "http://your-internal-server:port/v1"
+base_url = "https://your-internal-llm-gateway.example.com/v1"
 env_key = "INTERNAL_API_KEY"
 wire_api = "chat"
 ----

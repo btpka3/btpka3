@@ -7,14 +7,17 @@
 ## ossutil
 link:https://help.aliyun.com/zh/oss/developer-reference/install-ossutil[ossutil]
 
+https://help.aliyun.com/zh/oss/developer-reference/ossutil-overview
+
 [source,shell]
 ----
 # 安装
-sudo -v ; curl https://gosspublic.alicdn.com/ossutil/install.sh | sudo bash
+curl -o ossutil-2.3.0-linux-amd64.zip https://gosspublic.alicdn.com/ossutil/v2/2.3.0/ossutil-2.3.0-linux-amd64.zip
 
 
 ossutil help config
 ossutil config  -e oss-cn-beijing.aliyuncs.com -i xxx -k xxx
+
 cat ~/.ossutilconfig
 [Credentials]
 language=EN
@@ -26,6 +29,8 @@ ossutil ls oss://uniface-tmp
 ossutil cp {} oss://uniface-tmp/dangqian.zll/{}
 ossutil cp ww_large_msg.txt oss://content-tmp/dangqian.zll/ww_large_msg.txt
 ossutil stat oss://bundle-repository/log/dangqian.zll/hello.txt
+
+ossutil -c ~/.ossutilconfig.<profile-name> cp oss://<source-bucket>/file1 oss://<target-bucket>/
 ----
 
 下载

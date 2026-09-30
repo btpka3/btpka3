@@ -1,0 +1,101 @@
+
+== 查询部门
+
+[source,shell]
+----
+# 查询部门
+dws contact dept search --query xxx-yyy-zzz
+# 获取部门信息
+dws contact dept get-info --dept 111
+# 列出本级部门成员
+dws contact dept list-members --dept 222
+----
+
+
+
+== 发送消息
+
+[source,shell]
+----
+dws --help
+dws auth status
+dws auth login
+dws auth logout
+
+# 1. 搜群拿 openConversationId
+dws chat search --query "<group-name>" --format json
+
+# 2. 列出群内机器人
+dws chat group bots --group <openConversationId> --format json
+
+# 0) 查自己 / 查同事
+dws contact user get-self --format json
+dws contact user search --keyword "<person-name>" --format json
+dws contact user search --keyword "<login-id>" --format json
+
+# 2) 以你本人身份发单聊
+dws chat message send --user <userId> --text "hello test from dws" --format json
+
+# 1) 基础 Markdown
+dws chat message send --user <userId> --title "M1" \
+  --text "**加粗** *斜体* ~~删除线~~ [钉钉开放平台](https://open.dingtalk.com)"
+
+# ── 1. 找到自己的 openDingTalkId（富媒体消息必须用它，不能用 userId）
+dws aisearch person --keyword "<your-name>" --dimension name --format json
+# → openDingTalkId=<openDingTalkId>
+
+# ── 2. Markdown 基础子集（bold/italic/strike/link/<br>），用 --user 走文本通道
+dws chat message send --user <userId> --title "验证MD" \
+  --text "加粗:**bold**|斜体:*italic*|删除线:~~strike~~|链接:[docs](https://alidocs.dingtalk.com)|软换行A<br>B<br><br>段落2C" \
+  --format json
+# 结论：**/*/~~/[]() 全部渲染，<br> 无效（钉钉单聊 markdown 引擎不认）
+
+# ── 3. 外部 URL 图片 —— 不渲染，连 alt 都没
+dws chat message send --user <userId> --title "验证图片Markdown" \
+  --text "外部图片(理论不渲染):![img](https://img.alicdn.com/imgextra/i2/<any-public-image>.png)" \
+  --format json
+
+# ── 4. 行内代码 + 代码块 —— 全部当纯文本
+dws chat message send --user <userId> --title "验证代码块" \
+  --text '行内代码:`inline code`|代码块前:```bash<br>echo hi<br>```代码块后' \
+  --format json
+
+# ── 5. GFM 表格 —— 不渲染
+dws chat message send --user <userId> --title "验证表格" \
+  --text '表格测试:<br>\| A \| B \|<br>\|---\|---\|<br>\| 1 \| 2 \|' \
+  --format json
+
+# ── 6. macOS 原生 PNG 通过钉盘发文件消息（三步真实上链路）
+dws drive upload --file "/System/Library/Desktop Pictures/Solid Colors/Soft Pink.png" \
+  --file-name "SoftPink.png" --format json
+# → fileId=<fileId>, spaceId=<spaceId>
+
+dws drive info --node <fileId> \
+  --space-id <spaceId> --format json
+# → dentryId=<dentryId>, path=/<file-name>
+
+dws chat message send \
+  --open-dingtalk-id "<openDingTalkId>" \
+  --title "真实验证-文件消息" \
+  --msg-type file --dentry-id <dentryId> --space-id <spaceId> \
+  --file-name "SoftPink.png" --file-type png --file-size 320 \
+  --file-path "/SoftPink.png" \
+  --format json
+
+# 撤回消息
+# 1. 先通过list-direct / list-all 的返回里拿到 openConversationId 和 openMessageId
+dws chat message list-direct --user <userId> \
+  --time "2026-07-08 01:44:00" --forward true --limit 3 --format json \
+  --jq '.result.messages[] | {openConversationId, openMessageId, content}'
+# 2. 撤回
+dws chat message recall \
+  --conversation-id <openConversationId> \
+  --msg-id <openMessageId> \
+  --format json
+# 检查消息状态， 可选参数 --target-open-dingtalk-ids 指定只查某几个人的已读状态（逗号分隔）；不传则返回所有接收者的状态。
+dws chat message read-status \
+  --conversation-id <openConversationId> \
+  --message-id <openMessageId> \
+  --format json
+
+----

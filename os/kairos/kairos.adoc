@@ -1,0 +1,158 @@
+:icons: font
+
+* link:https://github.com/kairos-io/kairos[kairos]
+* link:https://kairos.io/[kairos.io]
+
+
+[source,bash]
+----
+#brew tap kairos-io/kairos
+#brew install kairos-lab
+#brew install kairos-io/kairos/kairos-lab
+
+kairos-lab --version
+# 只做依赖检测/安装 + 写状态标记，不下载 ISO、不建虚拟机、不配网络。
+# 实际执行 `brew install qemu`
+# /opt/homebrew/Cellar/qemu/11.1.2 # 及其依赖
+kairos-lab setup
+
+#
+kairos-lab download
+----
+
+== docker镜像
+[source,dockerfile]
+----
+# 1. 选用 Kairos 官方预置的 Alpine 基础镜像（内置了只读引导机制与内核）
+FROM quay.io/kairos/core-alpine:latest
+
+# 2. 定制你的系统：通过 Alpine 的 apk 安装所需的系统级运维工具
+RUN apk add --no-cache \
+    htop \
+    curl \
+    wireguard-tools \
+    tmux
+
+# 3. （可选）预注入你的云配置/初始声明（声明式配置）
+# 例如预设系统开机密码、开启 SSH 或加入 K3s 集群
+COPY cloud-config.yaml /oem/99_custom.yaml
+
+# 4. （可选）如果你不需要运行态留下包管理器，还可以彻底清理缓存
+RUN rm -rf /var/cache/apk/*
+----
+
+补充：配套的 cloud-config.yaml（系统声明式配置）：
+[source,yaml]
+----
+# cloud-config.yaml
+#cloud-config
+users:
+  - name: admin
+    ssh_authorized_keys:
+      - "ssh-ed25519 AAAAC3Nz... your-public-key"
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+----
+
+
+
+Alpine 官方 Docker 镜像（如 alpine:latest）和 Kairos 镜像（quay.io/kairos/core-alpine）虽然在最底层都基于 Alpine Linux，但两者的用途有着本质的区别：
+
+* Alpine 官方 Docker 镜像： 仅仅是一个**“纯用户态应用运行环境”（Minirootfs）**。它没有内核，不能直接在裸机或虚拟机上开机启动，完全依赖宿主机共享的内核运行。
+* Kairos 的 Alpine 镜像： 是一个**“被打包成容器格式的、功能完整的物理级/虚拟化操作系统”**。
+
+为了让这个 Docker 镜像能够直接刻录引导物理机、管理磁盘并在裸机上实现不可变更新，Kairos 相比 Alpine 官方镜像主要多做了以下五个核心层面的工作：
+
+. 植入了真实的 Linux 内核与驱动（Kernel & Modules）
+
+* Alpine 官方镜像： 镜像里根本没有 Linux 内核，没有 /boot/vmlinuz，也没有 /lib/modules/ 硬件驱动目录。因为容器启动时直接借用宿主机内核。
+
+* Kairos 镜像： 预装了完整的 Linux 内核（通常是 linux-lts 或定制内核）以及成套的驱动模块（网卡、SATA/NVMe 控制器、显卡基本驱动等）。它拥有独立接管一台物理机或虚拟机硬件的一切底层能力。
+
+. 具备完整的启动链与 Initramfs（Bootloader & Init）
+
+* Alpine 官方镜像： 入口点默认只是 /bin/sh，没有硬件启动相关的任何流程。
+
+* Kairos 镜像：
+包含了 GRUB2 / systemd-boot / EFI 引导文件。
+内置了通过 dracut 构建的 Initramfs（初始内存盘）。机器开机时，就是靠这个 Initramfs 去探测硬盘、加载驱动、寻找系统分区的。
+
+. 内置了核心大脑：kairos-agent
++
+这是 Kairos 专有的生命周期管理引擎，相当于整个不可变系统的“自动化运维管家”：
+
+* 声明式解析（Cloud-Init）： 负责在系统启动时读取 /oem/ 目录下的 YAML 配置文件（比如自动创建用户、下发 SSH 密钥、配置静态 IP、格式化持久化磁盘）。
+
+* A/B 分区无感原子更新： 执行 kairos-agent upgrade 时，是它在后台将目标 Docker 镜像 pull 下来，并精确写入到机器的备用只读分区中。
+
+* 灾备回滚与出厂重置： 如果升级后启动失败，或者执行 kairos-agent reset，也是它负责将系统恢复到初始状态。
+
+. 预设了“不可变分区拓扑与挂载管道”（Immutability Plumbing）
++
+让 Alpine 变成物理上的“不可变系统”，需要一套复杂的挂载逻辑，Kairos 已经将其全部配置好：
+
+* 只读根分区（Read-Only /）： 系统引导后，将包含 Alpine 系统的分区以严格的 ro（Read-Only）权限挂载。
+* 状态持久化与覆盖层（OverlayFS）：
++
+一台能用的机器不能全都是只读的，否则连网络配置、日志都存不下。Kairos 会自动划分并挂载特定的可写分区（如 COS_PERSISTENT），并通过 OverlayFS 或符号链接将 /etc、/var、/usr/local 映射到可写区域。这一切对系统服务都是透明的。
+
+. 补齐了硬件级系统服务与设备管理器
+
+* Alpine 官方镜像： 去掉了大多数系统守护进程，没有硬件热插拔支持，甚至默认的 OpenRC 服务系统也是残缺的。
+
+* Kairos 镜像：
+
+** 补齐了针对物理硬件的 OpenRC 启动脚本。
+
+** 预装了 eudev（Alpine 下的 udev 替代品），用于物理机开机时识别 PCI 设备、插入的网线、USB 键盘等外设。
+
+** 内置了基础的网络配置工具（如 DHCP 客户端、网络自动唤醒）和分区管理工具（e2fsprogs、parted、blkid 等）。
+
+
+
+[cols="2,3,3", options="header"]
+.Alpine 官方 Docker 镜像 与 Kairos Alpine 操作系统镜像核心对比 (截至 2026 年)
+|===
+| 架构维度 / 功能特性
+| Alpine 官方 Docker 镜像 (`alpine:latest`)
+| Kairos Alpine 镜像 (`quay.io/kairos/core-alpine`)
+
+| *核心定位*
+| 应用级纯用户态运行环境（Minirootfs）
+| 完整的**物理机 / 虚拟机不可变操作系统底座**
+
+| *Linux 内核*
+| icon:times[{red}] *无*（完全依赖并共享宿主机的 Linux 内核）
+| icon:check[{green}] *完整内置*（包含 `/boot/vmlinuz`，可独立接管裸机硬件）
+
+| *硬件驱动与固件*
+| icon:times[{red}] *无*（不包含硬件驱动及固件）
+| icon:check[{green}] *内置主流驱动*（包含 `/lib/modules/` 及 `/lib/firmware/`，涵盖常见网卡、SATA/NVMe、USB 控制器等驱动）
+
+| *引导与引导程序 (Bootloader)*
+| icon:times[{red}] *无*（由容器运行时 `runc` 直接启动指定进程）
+| icon:check[{green}] *包含完整链条*（集成 GRUB2、EFI 启动文件及 Dracut 定制的不可变 Initramfs）
+
+| *硬件设备热插拔管理*
+| icon:times[{red}] *无*
+| icon:check[{green}] *集成 `eudev`*（开机自动探测 PCI/USB 设备，动态调用 `modprobe` 加载驱动）
+
+| *文件系统读写模型*
+| *上层可写*（基于容器引擎的只读层 + OverlayFS 可写层）
+| *底层物理只读*（系统根分区开机即以只读 `ro` 挂载，持久化状态重定向至专用分区）
+
+| *系统生命周期引擎*
+| icon:times[{red}] *无*（仅作为容器进程被调度）
+| icon:check[{green}] *内置 `kairos-agent`*（支持 OCI 镜像拉取升级、A/B 双分区无损轮替、失败自动回滚与声明式配置注入）
+
+| *驱动与内核定制方式*
+| 无法在镜像内独立升级内核或加载物理硬件驱动
+| **“驱动即代码 (OS-as-Code)”**：可直接在 Dockerfile 中通过 `apk add` 安装驱动包或多阶段源码编译驱动并打包
+
+| *典型交付产物*
+| Docker 镜像 -> 部署至 Docker / K8s Pod
+| Docker 镜像 -> 转为物理安装盘 (ISO) / 裸机 PXE 镜像 / 虚拟机磁盘 (qcow2/raw)
+
+| *镜像初始体积*
+| 极小（约 **5 MB ~ 8 MB**）
+| 紧凑型系统级镜像（包含内核与驱动后约 **150 MB ~ 250 MB**）
+|===

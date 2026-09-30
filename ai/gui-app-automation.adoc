@@ -1,0 +1,208 @@
+= AI Agent 操作 GUI 程序：技术路线、工程难点与选型
+:toc: left
+:toclevels: 3
+:sectanchors:
+:source-highlighter: highlightjs
+
+本文系统梳理"让 AI Agent 去操作图形界面（GUI）程序"这件事：可选的技术路线、每条路线的代表工具、
+真正把闭环跑通时会踩的坑、一次真实案例（钉钉桌面客户端点击 "Join Event"）的复盘，以及选型决策建议。
+
+一句话结论：*能调接口就不要模拟点击，是网页内核就用浏览器协议驱动而不是点桌面像素，
+只有这些都覆盖不到时才退回到"看截图点坐标"的 computer-use，而后者必须独占前台、最脆弱。*
+
+== 1. 问题定义：为什么"操作 GUI"对 Agent 很难
+
+让一个 Agent"打开钉钉、找到那条会议邀请、点加入"，本质上是把*自然语言意图*落到*某个具体应用界面的某个可交互元素*上，
+再触发它、并确认结果。难点集中在三处：
+
+* *语义定位（Grounding）*：界面上看到的是像素或控件树，Agent 需要把"加入按钮"这个概念对应到屏幕上确切的坐标或元素。
+  界面千人千面、还会随版本/皮肤/分辨率变化，这是最不稳的一环。
+* *状态与时序*：GUI 是异步的——点了要等网络返回、等弹窗、等渲染。Agent 必须判断"现在按钮真的可点了吗""上一步生效了吗"。
+* *副作用不可逆*：很多界面操作会改真实世界状态（提交审批、发消息、加入日程、删除条目），点错代价高，需要安全护栏。
+
+因此工程上有一条隐含的"可靠性阶梯"：越靠近应用的结构化接口，grounding 越确定、越可后台运行、越可复现；
+越靠近"像人一样看屏幕点鼠标"，越通用但也越脆。
+
+== 2. 三条技术路线总览
+
+|===
+| 路线 | 代表工具 | 是否抢占前台 | 定位方式 | 适用面 | 脆弱度
+
+| A. 结构化接口 / 脚本
+| 产品 CLI/MCP、AppleScript/JXA、Hammerspoon、cliclick、Accessibility API、RPA
+| 多数不用（可后台）
+| 稳定的函数名/元素/脚本命令
+| 有接口或可脚本化的 App
+| 低
+
+| B. Web / Electron 驱动
+| Playwright/Puppeteer(+MCP)、CDP、Browser Use、Stagehand
+| 否（headless 或独立实例）
+| DOM 选择器 / 语义 / 无障碍树
+| 网页、以及大量 Electron 桌面 App
+| 中低
+
+| C. 视觉 computer-use
+| Anthropic Computer Use、OpenAI Operator/CUA、UI-TARS、Open Interpreter OS mode、QoderWork `builtin_computer_use`
+| *是*（需把目标 App 拉到最前台）
+| 截图 + 模型推理坐标 / 可选叠加无障碍树
+| 任何有界面的程序（含无接口的老客户端）
+| 高
+|===
+
+下面逐条展开。
+
+== 3. 路线 A：结构化接口与脚本（首选）
+
+不"看屏幕"，而是调用系统或应用暴露的能力。确定性强、可后台、可并行、易复现，是无人值守自动化的第一选择。
+
+=== 3.1 产品自带 CLI / MCP
+
+很多系统提供命令行或 MCP（Model Context Protocol）服务，Agent 直接调即可。本文案例里用的 `dws` 就是钉钉全产品 CLI：
+通讯录、日历、群聊、审批、文档、表格等都有子命令，且支持 `--format json` 结构化输出，方便 Agent 读取与二次处理。
+
+原则：*优先用官方接口/CLI/MCP 完成业务动作；只有接口覆盖不到的动作，才升级到界面自动化。*
+本案例正是因为 `dws calendar event respond` 对"尚未落库到主日历的他人会邀"报 `300000 Event does not exist`，
+才不得不退回路线 C 去点客户端。
+
+=== 3.2 macOS 原生可脚本化
+
+* *AppleScript / JXA*（`osascript`）：大量 App 带 scripting dictionary（签名术语），可直接"让某 App 做某事"，不依赖像素。
+* *Hammerspoon*：用 Lua 做窗口管理、键鼠事件、系统钩子、剪贴板等，适合把重复操作沉淀成可复现脚本。
+* *cliclick*：macOS 上的合成点击/键入小工具，适合脚本里补一下没有接口的点击。
+* *Accessibility API（`AXUIElement`）*：读取 App 的无障碍元素树，按"按钮/文本框"等角色定位并执行 `AXPress` 等动作。
+  不依赖像素、也不太怕窗口被遮挡，比纯截图点坐标稳得多。
+
+=== 3.3 RPA 平台
+
+UiPath、Automation Anywhere、Blue Prism、Microsoft Power Automate Desktop 等。底层同样是"抓控件 + 调接口"，近年普遍加了 AI/Agent 层，
+适合企业级、跨系统的固定流程编排，自带审计、重试、凭据管理。缺点是授权成本与厂商绑定。
+
+== 4. 路线 B：Web / Electron 内核专用
+
+关键认知：*今天大量"桌面 GUI 程序"其实是网页壳*（Electron / 内嵌 WebView）。本案例的钉钉日历详情面板就是 H5（`calendarDetail.html`）。
+这类目标，用浏览器自动化协议驱动，远比"点桌面像素"稳。
+
+* *Playwright / Puppeteer*（尤其 *Playwright MCP*）：headless 或独立实例运行，不占用户前台；用 DOM 选择器/文本/角色精确定位；
+  自带等待（等元素、等网络、等断言），天然解决时序问题。
+* *CDP（Chrome DevTools Protocol）*：若桌面 Electron App 以 `--remote-debugging-port=xxxx` 启动，可直接用 CDP attach 进去操作，
+  完全绕开鼠标键盘。很多"打不开接口的客户端"其实藏着这条路。
+* *Browser Use*、*Stagehand（Browserbase）*：LLM 驱动的网页 Agent 框架，用自然语言描述目标，由模型规划点击/输入/抓取。
+
+对比要点：同为"操作网页"，路线 B 通过*协议层*（DOM/CDP）拿到结构化世界模型；
+而路线 C 里若用截图点 webview 像素，则把结构丰富的网页退化成了一张图，白白丢掉可靠性。能用 B 就别用 C。
+
+== 5. 路线 C：通用 computer-use 视觉 Agent（兜底）
+
+当目标没有接口、又不是可 attach 的网页内核时，只能"像人一样"操作：截图 → 模型决策 → 合成点击/输入 → 再截图确认。
+
+* *Anthropic Computer Use*：把"使用电脑"作为一等能力开放，官方参考实现跑在容器里，模型按坐标点击/滚动/键入。
+* *OpenAI Operator / CUA（Computer-Using Agent）*：同类"看屏幕—动作"闭环，面向生产化的浏览器与桌面操作。
+* *UI-TARS（字节跳动）*：开源的 GUI Agent 模型，专注把"界面截图 → 可执行动作"端到端建模。
+* *Open Interpreter（OS mode）*、*Self-Operating Computer* 等：开源社区方案，拼装视觉模型 + 系统级键鼠控制。
+* *QoderWork `builtin_computer_use`*：macOS 上的实现，基于*无障碍树 + 截图*混合。工具契约要求每轮先 `get_app_state`
+  取一次窗口状态（截图 + AX 树），能拿到 `element_index` 就按元素点，拿不到再退回坐标点。
+
+=== 5.1 Agent 操作 GUI 的标准工作循环
+
+无论哪家实现，核心都是同一个闭环：
+
+. *感知（Perceive）*：抓当前窗口——截图、和/或无障碍元素树。
+. *定位（Ground）*：把意图里的"某个控件"映射为 `element_index` 或像素坐标（含目标框/点）。
+. *动作（Act）*：click / type_text / select_text / set_value / press_key / scroll / drag。
+. *核验（Verify）*：重新 `get_app_state` 或查后端真值（如再调一次 CLI 列表），确认"预期状态发生了吗"，再进入下一步。
+
+一个反面提醒：*动作返回的界面 ≠ 业务成功*。本案例里点完按钮后抽屉关闭、回到月视图，光看那张截图无法判定是否真的"加入成功"，
+最终是靠后端 `dws calendar event list` 复核到 `self=accepted` 才算确认。*写操作一定要有一个独立于界面的真值校验。*
+
+== 6. 工程难点与常见坑（跨路线）
+
+* *前台/焦点独占*：路线 C 每次 `get_app_state` 会把目标 App 激活到最前，抢走键盘鼠标焦点。
+  你同时手动操作别的程序会互相"打架"——你打的字可能跑进被激活的 App，或你的点击把目标 App 挤到后面导致 Agent 点空。
+  *macOS 的键鼠与前台窗口是全局独占资源，做不到"你干你的、我干我的"并行。*
+* *坐标 vs 元素*：像素点击的前提是"目标窗口在最前且那块像素正是那个按钮"；一旦遮挡、移动窗口、中途弹系统框，同一坐标就点错。
+  能用 `element_index`/选择器就别用坐标。
+* *Retina 缩放*：截图坐标是物理像素（= CSS px × 2）。若在不同坐标系间手算转换（如浏览器 `elementFromPoint` 用 CSS px），极易点偏。
+* *WebView 不进无障碍树*：内嵌 H5 里的按钮经常不出现在 App 的 AX 树里，只能坐标点。本案例第一次就因此只能点像素，
+  直到详情内容被提升为独立可访问视图、`button "Join Event"` 进入 AX 树，才改用 `element_index` 精确命中。
+* *静态文本不可点*：AX 树里 `StaticText` 行往往不可作为点击目标，对 `element_index` 点击会报 `Element not found / Re-query`。
+* *异步与时序*：点击后界面不会立刻变；需要显式等待、轮询或事件钩子，否则读到"半更新"状态会误判。
+* *动态布局与滚动*：目标可能在视口外、列表可滚动、虚拟列表会回收节点——定位前要先滚动/展开。
+* *多显示器 / 分辨率变化*：坐标基准随显示器与缩放变化，跨屏点坐标要特别注意。
+* *幂等与重复提交*：失败重试可能触发两次提交。优先用带唯一标识、可判重的操作；写动作前先读状态。
+* *输入法/剪贴板等共享态*：中英文切换、输入法候选、剪贴板内容都会影响 `type_text` 结果。
+* *错误恢复*：真人在弹窗前会"看一眼再动"，Agent 要有明确的兜底：重新 `get_app_state`、关闭意外弹窗、必要时回退到读取后端真值。
+
+== 7. 案例复盘：钉钉桌面客户端点击 "Join Event"
+
+*背景*：同事发来的两次值班会邀，第一次用户已在客户端手动 Join；第二次（9/8 现场值班）尚未加入，要求"不新建日程、直接 join"。
+
+*走过的弯路（都有代表性）：*
+
+* 后端接口够不着：`dws calendar event get/respond` 对未落库到主日历的他人会邀报 `300000 Event does not exist`。
+  → 结论：CLI 只能对"已进主日历的日程"生效，未 Join 的会邀对后端不可见，只能回到客户端点。
+* 会话列表点不动：在消息列表里想用坐标切换到发件人会话，多次坐标点击无反应；`element_index` 点对 `StaticText` 行报 `Re-query`。
+* 搜索框输入丢字：`type_text` 的中文没落进输入框，误点又把 overlay 关掉。
+* 最终有效组合拳：
+.. 用 `open 'dingtalk://.../calendar_detail?uniqueId=...&corpId=...&inviterId=...'` 深链直接把详情面板唤到前台
+   （比在原生列表里"捞"目标稳得多——*能直达就别在列表里翻*）。
+.. 详情内容进入无障碍树后，定位到 `button "Join Event"`，用 `element_index` 精确点击。
+.. 界面出现绿色 "Joined" 标记、动态里出现"本人 join by sharing … Just Now"。
+.. 独立真值校验：`dws calendar event list` 复查，该日程已进主日历且 `self=accepted`，确认成功。
+
+*可迁移的经验：*
+
+* 深链/URL scheme 是把 App 带到确定状态的低成本利器，优先于"层层点击导航"。
+* 界面状态易被误读，写操作*必须*配一次后端真值复核。
+* 无障碍树可用性是动态的——先试元素定位，拿不到再退坐标；能元素不像素。
+
+== 8. 选型决策树
+
+....
+有官方 CLI / MCP / 开放 API 吗？
+  ├─ 是 → 直接调用（路线 A）。写操作后用接口读真值复核。
+  └─ 否 → 目标界面是网页 / Electron 吗？
+            ├─ 可开 remote debugging / 能 attach → CDP / Playwright（路线 B）。
+            ├─ 纯网页但不便 attach → Playwright/Puppeteer + 选择器（路线 B）。
+            └─ 是原生 GUI、无接口、无可驱动内核 → computer-use（路线 C）
+                  → 能拿无障碍元素就用 element_index；否则截图点坐标；
+                  → 动作后重抓 app_state + 尽量找外部真值校验。
+....
+
+补充：若动作有*不可逆副作用*（提交、删除、付款、对外发送），无论走哪条路线，都应加"人工确认"环节（human-in-the-loop）。
+
+== 9. 最佳实践清单
+
+* 分层降级：接口 → 脚本/无障碍 → 浏览器协议 → 视觉点击，越往后越兜底、越要加校验。
+* 读先于写：动手前先 `get_app_state`/查列表，确认当前状态，避免重复提交或点到不该点的项。
+* 能元素不像素：优先 `element_index`/DOM 选择器/角色定位，坐标只作最后手段。
+* 能直达不导航：用深链、URL scheme、直接命令把 App 带到目标状态，减少中间点击。
+* 动作后必核验：界面反馈 ≠ 业务成功，写操作要有独立于界面的真值校验。
+* 显式等待：给异步留时间，轮询到期望状态再继续，别假设"点完即刻生效"。
+* 隔离运行：视觉 computer-use 期间用户不要同时操作键鼠；能放后台/独立实例/另一台机器的，就别占用主会话前台。
+* 可复现与最小权限：沉淀为脚本/流程，App 只授予完成任务所需的最小权限，凭据集中管理。
+
+== 10. 安全与权限护栏
+
+* *应用白名单*：桌面自动化应只允许操作已审批的 App（本环境即"approved apps"）。
+* *系统授权*：macOS 需在"隐私与安全性"授予辅助功能（Accessibility）与屏幕录制（Screen Recording）权限，否则读不到 AX 树/截不到图。
+* *危险操作确认*：删除、付款、对外发送、提交审批等，执行前显式向用户确认；删除类优先"移动到回收站"而非物理删除。
+* *敏感信息*：截图/日志可能含他人隐私与密钥，注意脱敏，不回显凭据。
+
+== 11. 趋势
+
+* *OS 级 Agent 接口*：如 Apple *App Intents*（macOS/iOS）把 App 能力封装成结构化"意图"，让系统/助手以接口而非点击的方式调度 App——
+  本质是把更多"路线 C 场景"上抬为"路线 A"，是减少脆弱点击的根本解法。
+* *GUI 专用模型*：UI-TARS 这类端到端"看界面→出动作"的模型持续降低 grounding 门槛，但副作用安全与可核验仍需工程兜底。
+* *MCP 生态*：应用与内部系统越来越多地以 MCP server 暴露能力，Agent 侧"接口优先"的可选面会不断扩大。
+
+== 12. 参考
+
+* link:https://docs.qoder.com/qoderwork/introduction[QoderWork 文档]
+* link:https://www.anthropic.com/news/3-5-models-and-computer-use[Anthropic Computer Use]
+* link:https://openai.com/index/computer-using-agent/[OpenAI Computer-Using Agent (Operator)]
+* link:https://github.com/bytedance/UI-TARS[UI-TARS (ByteDance, 开源 GUI Agent)]
+* link:https://github.com/browser-use/browser-use[browser-use]
+* link:https://playwright.dev/[Playwright]
+* link:https://github.com/openinterpreter/open-interpreter[Open Interpreter]
+* link:https://hammerspoon.org/[Hammerspoon]

@@ -16,6 +16,10 @@
 * link:https://help.aliyun.com/zh/sls/developer-reference/embed-console-pages-and-share-log-data[控制台内嵌及分享]
 * link:https://help.aliyun.com/zh/sls/user-guide/full-stack-observable-embedding[全栈可观测内嵌]
 * link:https://help.aliyun.com/zh/sls/user-guide/scenario-3-use-custom-roles-to-transfer-data-across-accounts[场景三：使用自定义角色完成跨账号数据流转]
+* link:https://help.aliyun.com/zh/sls/developer-reference/console-embedding-and-sharing-new-version-2[《控制台内嵌及分享》]
+* link:https://help.aliyun.com/zh/sls/developer-reference/configure-the-parameters-related-to-the-console-pages-to-embed[《配置控制台内嵌参数》]
+* link:https://help.aliyun.com/zh/sls/saved-search[《快速查询》]
+
 
 ## 安装
 
@@ -293,3 +297,18 @@ echo queryParam=$queryParam
 
 aliyunlog log get_logs --request="${queryParam}" --client-name=xx_client | jq
 ----
+
+
+== 限制
+
+阿里云 SLS（日志服务）单条日志的限制如下：
+
+单条日志大小：最大 3 MB（原始内容，未压缩前）
+单个字段（Key 或 Value）长度：理论上受单条日志 3 MB 上限约束，实际写入时单 Value 通常建议控制在 1 MB 以内以避免 SDK/采集端截断
+Logtail 采集单行模式：默认单行最大 512 KB，超出会被丢弃或截断（可通过 max_line_size 调整，但仍受单条 3 MB 总上限制约）
+每条日志的字段（Key-Value 对）数量：最多 128 个
+PutLogs 单次请求：最多 4096 条日志，且总大小 ≤ 5 MB（未压缩）/ ≤ 10 MB（压缩后请求体上限是 5 MB）
+如果实际场景里日志经常超过 512 KB（例如完整堆栈、超长 SQL、Triple/HTTP body dump），建议在采集端做截断或拆分，避免被 Logtail 静默丢弃。业务 logstore 的 `max_line_size` 当前配置可用 `aliyunlog log get_logstore --project_name=<project> --logstore_name=<logstore>` 查。
+
+
+set the starting position for reading

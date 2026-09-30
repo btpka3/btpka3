@@ -1,0 +1,352 @@
+= Langfuse — LLM 可观测性平台
+
+[cols="1,3"]
+|===
+|官网 |https://langfuse.com
+|GitHub |https://github.com/langfuse/langfuse
+|协议 |MIT（核心）+ EE 许可（企业功能）
+|技术栈 |TypeScript (Next.js + Node Worker)，PostgreSQL + ClickHouse + Redis + MinIO/OSS
+|当前版本 |v4.32.0（2026-09 验证）
+|===
+
+== 定位
+
+Langfuse 是面向 LLM 应用的开源可观测性平台，核心能力：
+
+* **Trace 可视化**：span 瀑布图，每个 generation 展示 model、input/output prompt、token usage、cost、latency
+* **Cost 分析**：按 model/user/session 维度统计 token 消耗和费用
+* **Session 追踪**：同一用户的多轮对话聚合为 session，跨 trace 关联
+* **Evaluation**：支持人工标注和 LLM-as-Judge 自动评估
+* **Prompt 管理**：版本化 prompt template，A/B 测试
+
+与其他工具的关系：
+
+* **vs LangSmith**：LangSmith 是 LangChain 官方商业 SaaS，闭源；Langfuse 开源且不限框架
+* **vs Grafana**：Grafana 是通用可观测平台（metrics/logs/traces），LLM 特化能力弱；Langfuse 专为 LLM 设计但通用 metrics/告警能力弱
+* **vs ARMS**：阿里云 ARMS 面向传统 APM（Java/Go），对 LLM generation 级别的观测无原生支持
+
+== 架构
+
+[source,text]
+----
+                    ┌──────────────────────┐
+   OTLP/HTTP ──────→│  Langfuse Web (:3000)│ ← 浏览器 UI
+                    │  Next.js SSR         │
+                    └──────┬───────────────┘
+                           │
+                    ┌──────▼───────────────┐
+                    │  Langfuse Worker      │ ← 异步处理（:3030）
+                    │  事件 ingestion       │
+                    └──┬───┬───┬───┬───────┘
+                       │   │   │   │
+              ┌────────┘   │   │   └────────┐
+              ▼            ▼   ▼            ▼
+         ┌────────┐  ┌──────┐ ┌─────┐  ┌───────┐
+         │Postgres│  │Click │ │Redis│  │MinIO/ │
+         │  :5432 │  │House │ │:6379│  │OSS    │
+         │元数据   │  │:8123 │ │缓存  │  │:9090  │
+         │        │  │事件   │ │     │  │对象    │
+         └────────┘  └──────┘ └─────┘  └───────┘
+----
+
+* **PostgreSQL**：用户、项目、API Key、prompt 等元数据
+* **ClickHouse**：trace/span/score 事件数据（v4 events_only 模式，高吞吐写入）
+* **Redis**：任务队列、缓存
+* **MinIO/OSS**：大体积 payload（input/output 原文、媒体文件）；生产环境可替换阿里云 OSS（S3 兼容）
+
+== 本地启动（Docker Compose）
+
+配置文件位于 `langfuse-demo/` 子目录。
+
+=== 前置条件
+
+* podman 或 docker（集团内 Docker Desktop 已禁用，使用 podman）
+* 非交互 shell 中 podman 需要 `zsh -ic 'docker compose ...'` 调用（alias 仅在交互 shell 生效）
+
+=== 启动
+
+[source,bash]
+----
+cd langfuse-demo/
+
+# podman 环境（集团开发机）
+zsh -ic 'docker compose up -d'
+
+# 标准 docker 环境
+docker compose up -d
+----
+
+等待所有容器 healthy（约 30s），访问 http://localhost:3000。
+
+=== 预置账号
+
+docker-compose.yml 通过 `LANGFUSE_INIT_*` 环境变量自动创建：
+
+[cols="1,2"]
+|===
+|Web 登录 |`demo@local.dev` / `demo1234`
+|Public Key |`pk-lf-demo-key-001`
+|Secret Key |`sk-lf-demo-key-001`
+|组织 |DemoOrg (`demo-org`)
+|项目 |CoT-Demo (`demo-project`)
+|===
+
+=== 容器清单
+
+|===
+|服务 |镜像 |端口 |用途
+
+|langfuse-web
+|`docker.langfuse.com/langfuse/langfuse:4`
+|3000
+|Web UI + API
+
+|langfuse-worker
+|`docker.langfuse.com/langfuse/langfuse-worker:4`
+|3030
+|异步事件处理
+
+|postgres
+|`docker.io/postgres:17`
+|5432 (127.0.0.1)
+|元数据存储
+
+|clickhouse
+|`docker.io/clickhouse/clickhouse-server:25.12`
+|8123/9000 (127.0.0.1)
+|事件存储
+
+|redis
+|`docker.io/redis:7`
+|6379 (127.0.0.1)
+|缓存 + 队列
+
+|minio
+|`cgr.dev/chainguard/minio`
+|9090/9091
+|对象存储
+|===
+
+端口均绑定 `127.0.0.1`（基础设施服务）或 `0.0.0.0`（仅 Web UI 3000），不对局域网暴露。
+
+=== 停止
+
+[source,bash]
+----
+zsh -ic 'docker compose down'        # 停止，保留数据卷
+zsh -ic 'docker compose down -v'     # 停止并清除所有数据
+----
+
+== SDK v3 用法
+
+Langfuse Python/Node SDK v3 底层基于 `@opentelemetry/api`，数据通过 OTLP 协议写入。
+
+=== Python
+
+[source,bash]
+----
+python3 -m venv .venv && .venv/bin/pip install langfuse
+----
+
+[source,python]
+----
+from langfuse import Langfuse
+
+lf = Langfuse(
+    public_key="pk-lf-demo-key-001",
+    secret_key="sk-lf-demo-key-001",
+    host="http://localhost:3000",
+)
+
+# 创建 root span（= 一个 trace）
+with lf.start_as_current_observation(
+    name="Code Debugging: NPE in OrderService",
+    as_type="span",
+    metadata={
+        "user_id": "user-demo",
+        "session_id": "session-debug-001",
+        "tags": ["debugging", "java", "P1"],
+    },
+) as root:
+    # 子 span: LLM generation
+    with lf.start_as_current_observation(
+        name="turn1: LLM Plan",
+        as_type="generation",
+    ) as gen:
+        gen.update(
+            model="claude-sonnet-4-20250514",
+            input="User reports NPE at OrderService:142",
+            output="Let me analyze systematically...",
+            usage_details={"input": 245, "output": 180},
+            metadata={
+                "turn": 1,
+                "phase": "plan",
+                "cot_steps": [
+                    {"id": "s1", "type": "decompose", "content": "..."},
+                    {"id": "s2", "type": "hypothesis", "content": "..."},
+                    {"id": "s3", "type": "plan", "content": "...", "depends_on": ["s1", "s2"]},
+                ],
+            },
+        )
+
+    # 子 span: tool call
+    with lf.start_as_current_observation(
+        name="turn2: tool.read_file",
+        as_type="tool",
+    ) as tool:
+        tool.update(
+            input={"file": "OrderService.java", "lines": "130-160"},
+            output="double discount = profile.getDiscountRate();",
+            metadata={"tool": "read_file"},
+        )
+
+lf.flush()  # 确保数据写入
+----
+
+=== Node.js
+
+[source,bash]
+----
+npm install langfuse
+----
+
+[source,typescript]
+----
+import { Langfuse } from 'langfuse';
+
+const lf = new Langfuse({
+  publicKey: 'pk-lf-demo-key-001',
+  secretKey: 'sk-lf-demo-key-001',
+  baseUrl: 'http://localhost:3000',
+});
+
+const trace = lf.trace({ name: 'my-trace', metadata: { userId: 'user-1' } });
+const span = trace.span({ name: 'phase:design' });
+const gen = span.generation({
+  name: 'llm-call',
+  model: 'claude-sonnet-4-20250514',
+  input: 'prompt text',
+  output: 'completion text',
+  usage: { promptTokens: 100, completionTokens: 50 },
+});
+
+await lf.flushAsync();
+----
+
+=== SDK v3 要点
+
+* `start_as_current_observation()` 创建 span，`as_type` 可选 `span` / `generation` / `tool`
+* `update()` 设置 model、input/output、usage、metadata
+* `metadata` 是 `dict`，可挂载任意结构化数据（CoT steps、dependencies 等）
+* `flush()` 确保缓冲区数据写入服务端，进程退出前务必调用
+* v3 **没有** `update_current_trace()` 方法（v2 有），trace 级属性通过 root span 的 `metadata` 传递
+
+=== 样例数据
+
+`langfuse-demo/send_v3.py` 包含两条完整的 CoT trace 样例：
+
+. **Code Debugging: NPE in OrderService** — 4 轮对话、10 个 CoT 步骤（decompose → hypothesis → plan → evidence → root_cause → verification → synthesis → solution）
+. **Research: Compare Vite vs Turbopack** — 3 轮对话、6 个 CoT 步骤（gather → question → conflict → resolution → plan）
+
+== CoT 数据模型
+
+CoT（Chain of Thought）步骤通过 span 的 `metadata` 字段传递，不做特殊 schema 约束：
+
+[source,json]
+----
+{
+  "turn": 1,
+  "phase": "plan",
+  "cot_steps": [
+    {
+      "id": "s1",
+      "type": "decompose",
+      "content": "NPE at line 142 -> null reference after v2.3.1"
+    },
+    {
+      "id": "s2",
+      "type": "hypothesis",
+      "content": "Recent deployment introduced the bug"
+    },
+    {
+      "id": "s3",
+      "type": "plan",
+      "content": "Read source -> Check logs -> Reproduce",
+      "depends_on": ["s1", "s2"]
+    }
+  ]
+}
+----
+
+`cot_steps[].type` 推荐词汇：`decompose`、`hypothesis`、`plan`、`evidence`、`root_cause`、`verification`、`synthesis`、`solution`、`gather`、`question`、`conflict`、`resolution`。
+
+`depends_on` 表达步骤间的依赖关系，可用于渲染 DAG 图（事后从 JSONL 数据基于规则推断）。
+
+== 与 uf-agent-manage 的集成方案
+
+=== 数据流总览
+
+[source,text]
+----
+uf-agent-manage (Runtime)
+  │
+  ├── ① 应用日志 → ilogtail → SLS → 九宫异常分析 + Sunfire 告警
+  ├── ② Metrics  → prom-client → Prometheus → Sunfire 大盘
+  ├── ③ Trace    → OTel SDK → MySQL(热) + Langfuse(冷)
+  ├── ④ JSONL    → OSS（原始存档）
+  └── ⑤ 制品     → OSS（session 恢复）
+----
+
+=== Trace 跨天持久化
+
+uf-agent-manage 的 task 执行周期可达天/周级别（需求分析 → 方案设计 → 实现 → 验证），OTel trace 需要跨进程存活：
+
+* **task_id 作为 trace 锚点**：task 创建时生成 `trace_id`，存入 MySQL task 表
+* **每次 agent 调用恢复上下文**：从 DB 读取 `trace_id`，注入 OTel span context
+* **两层结构**：Task = 根 span（跨周）→ Phase = 子 span（跨天）→ LLM call = sub-span
+
+=== 部署架构
+
+Langfuse 与 uf-agent-manage **同集群独立部署**，不合并：
+
+* DB 冲突：uf-agent-manage 用 MySQL，Langfuse 用 PostgreSQL
+* 资源争抢：ClickHouse 内存消耗大，影响 agent 执行稳定性
+* 生命周期不匹配：uf-agent-manage 频繁发布，Langfuse 需要稳定运行
+* 扩容维度不同：runtime 按 agent 并发水平扩，Langfuse 基础设施不适合跟着扩
+
+[source,text]
+----
+┌─────────────── ACK 集群 / 九宫环境 ───────────────┐
+│                                                    │
+│  ┌─────────────────┐     OTLP/HTTP      ┌──────────────────┐
+│  │ uf-agent-manage │ ──────────────────→ │ Langfuse         │
+│  │ (Koa + Runtime) │   POST /v1/traces   │ Web (:3000)      │
+│  └────────┬────────┘                     │ Worker           │
+│           │                              └──┬───┬───┬──┬───┘
+│           ▼                                 ▼   ▼   ▼  ▼
+│        MySQL 8                         PG  CH  Redis MinIO→OSS
+└──────────────────────────────────────────────────────────────┘
+----
+
+降运维手段：MinIO 替换为阿里云 OSS（S3 兼容），ClickHouse 可用阿里云托管服务。
+
+=== UI 集成
+
+Langfuse 无官方嵌入式 UI 组件，推荐方案：
+
+* **自建前端组件**（uf-agent-manage React 前端内）：查自己的 MySQL 展示 trace 时间线 + CoT DAG，业务语义融合最好
+* **Langfuse 做冷分析**：长期存储 + 跨任务对比 + cost 分析，通过"在 Langfuse 中打开"链接跳转
+
+=== 与 Grafana/Sunfire 的关系
+
+* **Sunfire**：统一消费层，从 SLS 读日志配告警、从 Prometheus 读 metrics 配大盘，不存储数据
+* **Grafana**：如果 Sunfire 已满足日常监控，增量价值有限；仅在需要 cross-linking（metrics → logs → traces 联动）时考虑
+* **Langfuse**：做 Sunfire 做不了的事——LLM generation 级别的 trace 可视化和 cost 分析
+
+== 参考链接
+
+* https://langfuse.com/docs — 官方文档
+* https://langfuse.com/docs/observability/get-started — LLM Tracing 入门
+* https://langfuse.com/docs/deployment/self-host — 自托管部署指南
+* https://langfuse.com/faq — FAQ
+* https://langfuse.com/changelog — 版本更新日志

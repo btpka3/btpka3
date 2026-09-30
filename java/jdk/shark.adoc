@@ -1,0 +1,5 @@
+Shark / shark-cli（Square，Apache-2.0，LeakCanary 2 的分析引擎）
+
+设计介于两派之间(流式扫描派,建图索引派)：对 hprof 做单遍扫描建立"对象 id → 文件偏移"索引，之后按需从文件读对象（Okio + LRU 缓存），官方数据是比老方案 perflib 快 6 倍、省 10 倍内存。支持标准 JVM 和 Android hprof，brew install leakcanary-shark，CLI 命令包括 interactive/analyze/dump-process/strip-hprof，能算 GC root 最短泄漏路径。但注意：索引大小随对象数量线性增长，Shark 的主战场是 Android 应用堆（百万级对象）；像亿级对象的服务 dump，索引本身就可能吃掉近 10GB，20GB dump 属于它的未验证区。
+
+
