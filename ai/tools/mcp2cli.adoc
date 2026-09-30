@@ -10,6 +10,7 @@ https://github.com/mcp2cli/source-code
 [source,shell]
 ----
 curl -fsSL https://mcp2cli.dev/install.sh | sh
+mcp2cli --version
 mcp2cli --help
 ----
 

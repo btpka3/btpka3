@@ -1,0 +1,21 @@
+https://github.com/dashscope
+
+DashScope 是阿里云的"百炼"模型服务（Model Studio）的 API 品牌，GitHub 组织下放的是各语言 SDK 和示例代码。
+
+本质上它不是一个框架，而是一个模型即服务（MaaS）API 平台——你在上面调用通义千问、Qwen、第三方开源模型等，按 token 计费。
+
+它在整个阿里 AI 生态里的位置：
+
+[source,text]
+----
+百炼平台（控制台，模型市场，应用搭建）
+    ↓ API 层
+DashScope（API 端点 + 多语言 SDK）← 你问的这个
+    ↓ 上层框架调用
+AgentScope / Spring AI Alibaba（Agent 编排框架）
+----
+
+所以 DashScope 是基础设施层，上面两个框架（AgentScope、Spring AI Alibaba）默认都通过 DashScope 的 SDK 去调用大模型。
+就像 OpenAI API 和 LangChain 的关系——DashScope 对标 OpenAI API，AgentScope/Spring AI Alibaba 对标 LangChain/CrewAI。
+
+GitHub 下那几个仓库就是 Python/Java/Node.js SDK 和一些 cookbook 示例，没什么框架逻辑，纯 API 客户端。

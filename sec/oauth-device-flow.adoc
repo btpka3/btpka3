@@ -1,0 +1,1 @@
+link:https://oauth.net/2/device-flow/[OAuth Device Flow]

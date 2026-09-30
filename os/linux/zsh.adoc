@@ -9,6 +9,7 @@
 # 安装
 sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
 
+touch ~/.zshenv
 vim ~/.zshrc
 # 进行以下修改（设置主题，禁止多终端窗口共享命令历史）
 ZSH_THEME="candy"

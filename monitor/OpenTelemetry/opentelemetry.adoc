@@ -87,6 +87,7 @@ otel.resource.providers.aws.enabled=false
 * link:https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/tailsamplingprocessor[Tail Sampling Processor]
   在几乎trace 的 所有 span 都收集到之后，再决定如何采样，在仅支持trace。
 
+
 * link:https://github.com/open-telemetry/opentelemetry-java-examples/tree/main/log-appender[open-telemetry/opentelemetry-java-examples]
 * link:https://github.com/open-telemetry/opentelemetry-java-examples/blob/96fb7a333a6a28b27f7ac07dc4f15dcb8fbe6a65/log-appender/src/main/java/io/opentelemetry/example/logappender/Application.java[Application.java]
 * 阿里云:可观测链路OpenTelemetry版:OpenTelemetry接入说明: link:https://help.aliyun.com/zh/opentelemetry/user-guide/use-opentelemetry-sdks[通过开源OpenTelemetry Collector转发]
@@ -130,6 +131,63 @@ cd opentelemetry-java-examples/log-appender
 
 
 
+* link:https://help.aliyun.com/zh/arms/tracing-analysis/use-opentelemetry-sdks#826120b8abss5[阿里云 OpenTelemetry接入说明]
+* link:https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/exporter/alibabacloudlogserviceexporter/[AlibabaCloud LogService Exporter]
+
+
+[source,yaml]
+----
+# config.yaml
+exporters:
+  otlp:
+    endpoint: "${GRPC_ENDPOINT}"
+    headers:
+      Authentication: "${GRPC_AUTHENTICATION_TOKEN}"
+    tls:
+      insecure: true
+  # 日志导出器配置（可选）
+  alibabacloud_logservice/logs:
+   # https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/exporter/alibabacloudlogserviceexporter/
+    endpoint: "${SLS_ENDPOINT}"
+    project: "${SLS_PROJECT}"
+    logstore: "${SLS_LOGSTORE}"
+    access_key_id: "${ALIYUN_ACCESS_KEY_ID}"
+    access_key_secret: "${ALIYUN_ACCESS_KEY_SECRET}"
+
+processors:
+  batch: {}
+  memory_limiter:
+    check_interval: 5s # 检查内存使用的时间间隔，请按需更改
+    limit_percentage: 80 # 最大内存使用百分比，请按需更改
+    spike_limit_percentage: 25 # 允许突发使用的额外内存百分比，请按需更改
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317 # 默认值为 localhost:4317，请按需修改
+      http:
+        endpoint: 0.0.0.0:4318 # 默认值为 localhost:4318，请按需修改
+
+service:
+  pipelines:
+    traces:
+      exporters: [otlp]
+      processors: [memory_limiter, batch]
+      receivers: [otlp]
+    metrics:
+      exporters: [otlp]
+      processors: [memory_limiter, batch]
+      receivers: [otlp]
+    # 日志数据处理流程（可选）
+    logs:
+      exporters: [alibabacloud_logservice/logs]
+      processors: [memory_limiter, batch]
+      receivers: [otlp]
+----
+
+
+
 ## storage
 link:https://uptrace.dev/blog/opentelemetry-backend.html[op OpenTelemetry backends for storage and visualization]
 
@@ -143,4 +201,24 @@ link:https://uptrace.dev/blog/opentelemetry-backend.html[op OpenTelemetry backen
 == java agent
 
 link:https://github.com/open-telemetry/opentelemetry-java-instrumentation/tree/main/examples/extension[extension]
+
+
+
+== trace,metrics,logs
+
+
+== OpenTelemetry GenAI Semantic Conventions
+* link:https://github.com/open-telemetry/semantic-conventions-genai[OpenTelemetry GenAI Semantic Conventions]
+* link:https://github.com/open-telemetry/opentelemetry-python-genai/tree/main/util/opentelemetry-util-genai[opentelemetry-util-genai]
+* link:https://help.aliyun.com/zh/cms/cloudmonitor-2-0/integrating-llm-applications-with-opentelemetry-genai-utils/[使用 OpenTelemetry GenAI Utils 进行 LLM 应用接入]
+* java: link:https://github.com/alibaba/loongsuite-java/blob/main/docs/USAGE_zh.md[alibaba/loongsuite-java/]
+* javascript: link:https://github.com/alibaba/loongsuite-js/blob/main/opentelemetry-util-genai/README_CN.md[alibaba/loongsuite-js/]
+* go: link:https://github.com/alibaba/loongsuite-go/tree/main/example/genai[alibaba/loongsuite-go/]
+* python: link:https://github.com/alibaba/loongsuite-python/tree/main/util/opentelemetry-util-genai[alibaba/loongsuite-python/]
+
+
+== OBI: OpenTelemetry eBPF Instrumentation,
+link:https://opentelemetry.io/docs/zero-code/obi/[OBI]
+
+
 

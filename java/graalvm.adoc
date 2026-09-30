@@ -19,6 +19,9 @@ https://www.graalvm.org/22.0/reference-manual/native-image/Options/
 
 * alipine: link:https://pkgs.alpinelinux.org/package/edge/testing/x86_64/openjdk21-mandrel[openjdk21-mandrel]
 
+* https://www.graalvm.org/latest/getting-started/container-images/
+* https://github.com/graalvm/container/pkgs/container/native-image-community
+
 ## FIXME
 
 * 最常用的 Runtime AOP 机制还能使用么？

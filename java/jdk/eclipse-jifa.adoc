@@ -1,0 +1,5 @@
+
+
+Eclipse Jifa（EPL，阿里出身、捐给 Eclipse）— 建图派的"在线服务"形态
+
+定位就是"生产环境 Java 堆问题的在线分析"，由 Dragonwell 团队开源。堆分析视图与 MAT 完全同构（Overview、Leak Suspects、Dominator Tree、Histogram、Threads、Class Loaders、OQL、GC Roots、DirectByteBuffer、重复类等），底层堆分析模块内嵌 MAT 引擎并做了工程化封装。形态是 SpringBoot 服务 + REST API，一行 docker 命令起服务，--jvm-options 可调内存——REST API 意味着脚本/AI agent 可编程驱动。但内存需求和 MAT 同量级，16GB 机器跑 20GB dump 同样吃力；它的价值更多在"大机器 + 服务化"的场景。

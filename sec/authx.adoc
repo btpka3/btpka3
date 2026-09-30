@@ -1,0 +1,42 @@
+== AuthX
+
+https://authx.yezz.me/
+
+https://github.com/yezz123/authx
+
+
+https://fastapi.tiangolo.com/
+
+AuthX 是给 FastAPI 用的"开箱即用、可定制"的认证与 OAuth2 管理库。它本身不是新协议，而是对 JWT、OAuth2、Cookie/Session、CSRF 等机制的封装实现。
+
+
+JWT 是其主轴，支持四种 token 传递位置：HTTP Header、Cookie（含 CSRF 双重提交保护）、Query 参数、JSON Body，
+可同时启用、按路由切换。访问令牌（access token）/ 刷新令牌（refresh token）双 token 模型内置，签发、解析、刷新、撤销一条龙。
+
+权限模型上提供 PolicyEngine（基于角色 / Scope 的策略校验），可以在依赖注入里直接声明所需权限。
+Token 黑名单（blocklist / revoked tokens）支持自定义后端，常见做法是接 Redis，调用 auth.set_token_blocklist_callback 注入校验函数。
+
+多登录方式由 AuthManager 统一管理：用户名密码、邮箱、OAuth2 第三方登录可以并存。
+OAuth2 部分集成了 Authlib，支持 Google、GitHub、Microsoft 等常见 IdP。
+
+工程基线：Python 3.9+、Pydantic v2、Starlette/FastAPI 原生依赖注入、Ruff/SonarCloud 质量门禁、类型注解齐全。
+
+== FastAPI
+
+FastAPI 是一个用 Python 写的、现代化的 Web 框架，主要用来构建 HTTP API（也能渲染网页，但定位偏 API）。
+MIT 协议开源，目前在 Python 后端框架里热度仅次于 Django/Flask，且在新项目里增长非常快。
+
+一、它解决什么问题
+传统 Flask 写 API，要自己处理参数解析、类型校验、文档生成，代码里到处是 request.json.get("xxx") 加手写校验。
+Django 偏重，自带 ORM、模板、Admin，做纯 API 略笨。FastAPI 把"类型注解 + Pydantic 数据模型 + 自动 OpenAPI 文档 + 异步"这几件事粘合在一起，写 API 几乎只剩业务逻辑。
+
+二、核心特性
+类型驱动：函数参数和返回值用 Python 类型注解 + Pydantic 模型声明，框架自动做请求解析、类型校验、错误返回。
+
+性能高：底层基于 Starlette（ASGI 框架）+ Uvicorn/Hypercorn，原生支持 async/await，IO 密集场景吞吐接近 Node.js / Go 同类框架，是纯 Python 框架里第一梯队。
+
+自动文档：启动后自带 Swagger UI（/docs）和 ReDoc（/redoc），OpenAPI 3 规范自动生成，不用任何注解额外写。
+
+依赖注入系统：用 Depends(...) 声明依赖，框架自动解析、缓存、注入，鉴权、数据库 session、分页参数都靠它组合。
+
+生态：Pydantic v2（数据建模/校验/序列化）、SQLModel（ORM，作者同一人，包装 SQLAlchemy + Pydantic）、Typer（CLI，作者同一人）、各类扩展（fastapi-users、authx、fastapi-cache 等）。

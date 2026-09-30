@@ -1,0 +1,93 @@
+
+
+* link:https://benchmarkheaven.com/jev-models[jev-models]
+* link:https://github.com/fstandhartinger/jevbench[JevBench]
+* link:https://github.com/heyjunpenn/awesome-jev/blob/main/README.zh-Hans.md[关于 Awesome Jev]
+
+
+* link:https://typesafe.ai/[jev]
+* link:https://github.com/NandhaKishorM/laya[Laya]
+* link:https://huggingface.co/convaiinnovations/laya[Laya]
+* link:https://github.com/jaredpalmer/kev[Kev]
+* link:https://github.com/githubnext/localjev[LocalJev]
+* link:https://github.com/feder-cr/jev[jevos]
+* link:https://github.com/wfzyx/von[Von]
+* link:https://github.com/TheoLeeCJ/SemIf-OpenJev[SemIf/SemIf-OpenJev]
+* Simple Jev / openjev-sglang / Open-Jev / jeff / AnyJev / AgentJev-0.6B / blink / sys1 / jimothy :
+  分别从 next-token logits、SGLang prefill-only、GLiNER、Rust/C 嵌入运行时等路径实现,
+  大多只做"把现成 LLM 伪装成 Jev 端点"的适配器，不训练
+
+
+== Dino game
+浏览器访问: chrome://dino
+
+== laya
+
+link:https://github.com/NandhaKishorM/laya/blob/main/notebooks/laya_finetune_typed_decisions_2xT4_kaggle.ipynb[Fine-Tuning Laya on LocalLLaMA/typed-decisions (Kaggle GPU T4 ×2 DDP)]
+
+
+Laya 定位是 "待专用化的快速底座"，不是零样本决策引擎"
+
+想要开箱即用、什么决策都能接 → 别指望 Laya base，榜单这个分数就是给它用的：选 Kev-4B/9B（Qwen 底座、有冻结评测集）或直接调 Jev API。
+
+想要固定几个窄问题 + GPU/Mac 上毫秒级 + 自己微调 → Laya 仍是这堆里最合适的底座，Cost 86.2 轴（$0.0029/千次、0 生成 token）是它的真实优势；且 laya-typed-decisions 微调权重（0.766）没被这个榜单的公开行覆盖，那是另一个话题。
+
+演示贪吃蛇/俄罗斯方块这类封闭动作空间：智力短板影响不大（选项只有 4 个、easy 层它 0.944），但必须留确定性护栏——我上一轮实测食物在正右方时它给 down 0.469 / right 0.114，裸判确实会错，护栏就是为这个准备的。
+
+
+
+
+
+Laya 的"训练"不是 SFT(Supervised Fine-Tuning, 监督微调)，是 RLCD。
+它没有生成头，所以不存在"喂对话数据微调"这条路。
+官方配方是 RLCD：拿严格正确评分规则（strictly proper scoring rules）当 reward 的策略梯度（GRPO 风格 baseline），
+监督信号是 每个选项的 gold 概率分布，不是文本。
+
+所以你要准备的是三元组：state（待决策的原文/JSON）+ 窄问题 questions + gold 概率分布。
+
+
+=== SFT = Supervised Fine-Tuning（监督微调）
+* 数据形态：(输入, 期望输出) 成对，期望输出是一串 token（文本/JSON 都算文本）。
+* 损失：交叉熵，逐位置 teacher forcing，把"正确的那个 token"的概率往上顶。
+* 适用：自回归生成模型（LLM）。你熟悉的那套"喂几千条样例微调一个模型"就是它。
+* 副作用：标签通常是 one-hot 硬标签，训完模型倾向于过度自信（答案概率动辄 0.999），因为它只被要求"选对"，从没被要求"报准概率"。所以一般还要事后做校准。
+
+=== RLCD = Laya 用的"以严格正确评分规则当 reward 的强化学习"
+
+RLCD = Reinforcement Learning for Calibrated Decisions: 面向校准决策的强化学习
+
+
+
+
+
+
+// 示例1：最简单demo
+:table-caption: 你的贪吃蛇数据把两者差别摊开
+[#my-tbl1,cols="1,2,2"]
+. 贪吃蛇数据 SFT vs. RLCD
+|===
+|  | SFT 路线 | RLCD 路线
+
+| 你给的标签 | D（one-hot [0,0,0,1]） | gold 分布，例如 [A .10, B .25, C .25, D .40]（规划器/多次投票得到的经验频率）
+| 优化目标 | 让 argmax 正确 | 让整张分布的期望评分最高
+| 训完的样子 | D=0.999，永远很自信 | D=0.40，不确定时就把概率摊开
+| 你能做什么 | 只能信它 | 能拿 answer_confidence 做弃权门、低置信回落到确定性护栏
+
+|===
+
+
+== ollaya
+
+* link:https://github.com/ollaya-dev/ollaya[ollaya]
+* link:https://ollaya.dev/[ollaya.dev]
+
+laya 是 ModernBERT-large 双向编码器 + 决策头，一次前向直接吐概率分布，不生成 token。Ollama/llama.cpp 的运行时是自回归解码器，架构表里没有这种 encoder+head， huggingface 上这个 repo 也只有 model.safetensors + 自定义 rl_agent_config.json，没有 GGUF，
+所以 ollama pull laya 这条路根本不存在。
+[source,shell]
+----
+curl -fsSL https://ollaya.dev/install.sh | sh
+# 交互式
+ollaya run laya
+# 非交互式
+ollaya run laya "鞋子两周后才到且尺码不对，另外我信用卡上有两笔重复扣款，请尽快退款"
+----

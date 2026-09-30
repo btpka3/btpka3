@@ -108,3 +108,21 @@ ${HOME}/.local/bin/python3.13
 
 ## uv.lock
 保存依赖香关单版本信息
+
+
+## direnv
+
+[source,shell]
+----
+# 创建 .venv 目录
+uv venv
+# uv venv --python 3.12.0
+
+direnv allow
+cat << 'EOF' > .envrc
+# 激活 uv 创建的虚拟环境
+source .venv/bin/activate
+EOF
+
+marimo --version
+----

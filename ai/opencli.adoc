@@ -5,14 +5,18 @@
 需要先安装浏览器插件，打开浏览器，然后复用你的浏览器的登录态，完成相关ajax请求，解析数据，并将其封装成 cli.
 
 
+
 [source,shell]
 ----
 
 skills add jackwener/opencli --agent claude-code --global
-
+embabel
 pnpm install -g @jackwener/opencli
 
 opencli --version
+
+# 查看所有可用命令
+opencli list
 
 -> % opencli bilibili hot --limit 5
 

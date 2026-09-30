@@ -1,0 +1,8 @@
+https://github.com/agourlay/hprof-slurp
+
+流式分析 jvm dump 文件。rust 编写。
+
+
+流式扫描派（单遍读文件、不建对象图）：可以。内存占用与 dump 大小基本无关，20GB 完全可行，但只能做"普查"类分析（类直方图、实例数、线程栈、字符串扫描），算不出 retained size / dominator tree / GC root 引用链。
+
+

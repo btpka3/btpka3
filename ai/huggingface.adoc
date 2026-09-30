@@ -4,7 +4,9 @@
 * link:https://huggingface.co/docs/huggingface_hub/index[huggingface_hub]
 * link:https://hf-mirror.com/
 
+Hugging Face 是 AI 领域的“GitHub + 应用市场 + 基础设施”，是一个庞大的全生命周期开源生态平台。
 
+主要目标: 模型的共享、探索、训练、微调、多模态部署与商业托管
 
 ## huggingface-cli
 

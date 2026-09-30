@@ -1,0 +1,460 @@
+https://github.com/alibaba/UnifiedModel
+
+务系统、数据平台等各处，AI Agent 要用这些数据做决策，首先需要一个统一的"对象图语义层"——知道什么是什么、谁跟谁有关系。UModel 就是这个层。
+
+它把 LadybugDB 作为底层 GraphStore Provider 之一（--graphstore=local.ladybug），将语义对象图持久化到嵌入式图数据库中，实现对实体和关系的高性能图查询。
+
+
+== 交叉编译
+
+[source,shell]
+----
+  ⚠️ UnifiedModel 的情况
+
+  UnifiedModel 在不启用 LadybugDB 时是纯 Go，可以自由交叉编译。但一旦启用 -tags ladybug，因为依赖 CGO 链接 liblbug.so，交叉编译就需要目标平台的 C 交叉编译工具链，复杂度大幅增加。
+
+  不带 LadybugDB 的交叉编译（纯 Go）
+
+  可以直接在当前 Linux x86_64 环境一次性构建所有平台：
+
+  # Linux
+  GOOS=linux   GOARCH=amd64 go build -o bin/umodel-server-linux-amd64   ./cmd/umodel-server
+  GOOS=linux   GOARCH=arm64 go build -o bin/umodel-server-linux-arm64   ./cmd/umodel-server
+
+  # macOS
+  GOOS=darwin  GOARCH=amd64 go build -o bin/umodel-server-darwin-amd64  ./cmd/umodel-server
+  GOOS=darwin  GOARCH=arm64 go build -o bin/umodel-server-darwin-arm64  ./cmd/umodel-server
+
+  # Windows
+  GOOS=windows GOARCH=amd64 go build -o bin/umodel-server-windows-amd64.exe ./cmd/umodel-server
+  GOOS=windows GOARCH=arm64 go build -o bin/umodel-server-windows-arm64.exe ./cmd/umodel-server
+
+  无需安装任何额外工具链，Go 自带所有目标平台的链接器和标准库。
+
+  带 LadybugDB 的交叉编译（CGO）
+
+  需要满足两个条件：
+  1. 目标平台的 liblbug native library（从 GitHub releases 下载对应平台的版本）
+  2. C 交叉编译工具链（如 aarch64-linux-gnu-gcc、macOS 需要 Xcode SDK 等）
+
+  这通常需要在 CI 中用多平台 runner 或 Docker 容器分别构建，而非单机交叉编译。
+
+----
+
+
+== 知识图谱构建流程
+
+UModel 构建知识图谱分三步走：定义模型 → 写入实体 → 写入关系。
+
+=== 第一步：定义模型包（词汇表）
+
+模型包是一组 YAML 文件，用来定义你的"对象词汇"。核心元素是 EntitySet（实体类型）和 EntitySetLink（关系类型）。
+
+比如定义一个"服务"实体类型：
+[source,yaml]
+----
+kind: entity_set
+schema:
+  url: "umodel.aliyun.com"
+  version: "v0.1.0"
+metadata:
+  name: "devops.service"
+  domain: devops
+spec:
+  fields:
+    - name: service_id
+      type: string
+    - name: display_name
+      type: string
+    - name: status
+      type: string
+    - name: owner
+      type: string
+----
+
+定义"服务调用服务"的关系类型：
+
+[source,yaml]
+----
+kind: entity_set_link
+schema:
+  url: "umodel.aliyun.com"
+  version: "v0.1.0"
+metadata:
+  name: "devops.service_calls_devops.service"
+  domain: devops
+spec:
+  src:
+    domain: devops
+    kind: entity_set
+    name: devops.service
+  dest:
+    domain: devops
+    kind: entity_set
+    name: devops.service
+  entity_link_type: calls
+----
+
+
+ 按目录组织，推荐按 domain 分文件夹，方便 review。
+
+=== 第二步：写入实体（Entity）
+
+实体是模型的运行时实例，用 JSON 批量写入。每条实体包含元信息（domain、type、id、时间窗口）和业务字段：
+
+[source,json]
+----
+{
+  "__domain__": "devops",
+  "__entity_type__": "devops.service",
+  "__entity_id__": "10000000000000000000000000000101",
+  "__category__": "entity",
+  "__method__": "Update",
+  "__first_observed_time__": 1704067200,
+  "__last_observed_time__": 4102444800,
+  "__keep_alive_seconds__": 3600,
+  "display_name": "checkout-service",
+  "status": "running",
+  "owner": "commerce-engineering"
+}
+----
+
+
+=== 第三步：写入关系（Relation）
+关系连接两个实体，描述 src → dest 的有向边：
+
+[source,json]
+----
+{
+  "__src_domain__": "devops",
+  "__src_entity_type__": "devops.service",
+  "__src_entity_id__": "10000000000000000000000000000101",
+  "__dest_domain__": "devops",
+  "__dest_entity_type__": "devops.repository",
+  "__dest_entity_id__": "10000000000000000000000000000201",
+  "__relation_type__": "contains",
+  "__category__": "entity_link",
+  "display_name": "checkout-service source repository"
+}
+----
+
+
+== ⭕️⭕️⭕️快速开始,实际使用方法
+
+
+link:https://alibaba.github.io/UnifiedModel/zh/getting-started/installation.html[构建服务二进制]
+
+
+启动服务（使用 LadybugDB 作为 GraphStore）：
+
+[source,shell]
+----
+# 克隆仓库
+git clone https://github.com/alibaba/UnifiedModel.git
+cd UnifiedModel
+
+make check-env
+# 安装依赖
+make install-env
+
+# 用 LadybugDB 后端启动（需要 -tags ladybug 编译）
+#go build -tags ladybug -o umctl ./cmd/umctl
+# 或快速体验用内存模式
+#make quickstart
+
+make build-service
+./bin/umodel-server --addr :8080 --data data --graphstore file.memory
+
+# 启动web控制台
+# lsof -iTCP -sTCP:LISTEN -n -P|grep 5173
+make dev-web
+# 浏览器访问
+http://localhost:5173/
+
+----
+
+[source,shell]
+----
+# 查看版本
+umctl version | jq
+
+# 创建 workspace
+umctl --addr http://localhost:8080 workspace create demo '{"name":"Demo"}'
+
+# 导入模型定义
+umctl --addr http://localhost:8080 umodel import demo examples/quickstart-multidomain/umodel
+
+# 写入实体
+umctl --addr http://localhost:8080 entity write demo examples/quickstart-multidomain/sample-data/entities.json
+
+# 写入关系
+umctl --addr http://localhost:8080 topo write demo examples/quickstart-multidomain/sample-data/relations.json
+----
+
+查询知识图谱：
+
+UModel 用 SPL（三种入口）统一查询：
+
+[source,shell]
+----
+# 查模型定义
+umctl query run demo ".umodel | sort kind,name | limit 50"
+
+# 查实体
+umctl query run demo ".entity with(domain='devops', name='devops.service') | limit 20"
+
+# 查拓扑关系
+umctl query run demo ".topo | graph-call getDirectRelations([(:\"devops@devops.service\" {__entity_id__: '10000000000000000000000000000101'})]) | limit 20"
+----
+
+接入 AI Agent（通过 MCP）：
+[source,shell]
+----
+# 发现 workspace 的 Agent 可用资源
+umctl agent discover demo
+
+# 启动 MCP server 供 Agent client 连接
+umodel-mcp
+----
+
+
+
+=== test
+
+[source,shell]
+----
+git clone git@github.com:alibaba/UnifiedModel.git
+cd UnifiedModel
+git checkout v0.1.0
+
+# 构建，生成
+./build.sh
+
+examples/quickstart-multidomain
+
+----
+
+
+=== build.sh
+
+[source,shell]
+----
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
+BIN_DIR="$SCRIPT_DIR/bin"
+
+echo "=== [1/4] Checking prerequisites ==="
+command -v go >/dev/null 2>&1 || { echo "ERROR: go not found in PATH"; exit 1; }
+echo "  go: $(go version)"
+
+echo ""
+echo "=== [2/4] Cleaning previous build artifacts ==="
+rm -rf "$BIN_DIR"
+rm -rf .cache/
+rm -rf .run/
+echo "  Cleaned: bin/ .cache/ .run/"
+
+echo ""
+echo "=== [3/4] Building binaries ==="
+mkdir -p "$BIN_DIR"
+
+# Build umctl
+VERSION="${VERSION:-dev}"
+GIT_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+BUILD_TIME="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+UMCTL_LDFLAGS="-X github.com/alibaba/UnifiedModel/cmd/umctl/cmd.version=${VERSION} -X github.com/alibaba/UnifiedModel/cmd/umctl/cmd.gitCommit=${GIT_COMMIT} -X github.com/alibaba/UnifiedModel/cmd/umctl/cmd.buildTime=${BUILD_TIME}"
+
+echo "  Building umctl..."
+go build -ldflags "$UMCTL_LDFLAGS" -o "$BIN_DIR/umctl" ./cmd/umctl
+
+echo "  Building umodel-server..."
+go build -o "$BIN_DIR/umodel-server" ./cmd/umodel-server
+
+echo ""
+echo "=== [4/4] Verifying binaries ==="
+FAIL=0
+
+if [[ -x "$BIN_DIR/umctl" ]]; then
+  echo "  OK: $BIN_DIR/umctl ($(du -h "$BIN_DIR/umctl" | cut -f1))"
+else
+  echo "  FAIL: $BIN_DIR/umctl not found or not executable"
+  FAIL=1
+fi
+
+if [[ -x "$BIN_DIR/umodel-server" ]]; then
+  echo "  OK: $BIN_DIR/umodel-server ($(du -h "$BIN_DIR/umodel-server" | cut -f1))"
+else
+  echo "  FAIL: $BIN_DIR/umodel-server not found or not executable"
+  FAIL=1
+fi
+
+echo ""
+if [[ $FAIL -eq 0 ]]; then
+  echo "Build succeeded."
+else
+  echo "Build FAILED."
+  exit 1
+fi
+----
+
+=== test.sh
+
+[source,shell]
+----
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
+UMCTL="$SCRIPT_DIR/bin/umctl"
+SERVER="$SCRIPT_DIR/bin/umodel-server"
+ADDR="http://localhost:18080"
+WORKSPACE="test-ws"
+SAMPLE_DIR="$SCRIPT_DIR/examples/quickstart-multidomain"
+SERVER_PID=""
+
+# ─── Cleanup on exit ───
+cleanup() {
+  if [[ -n "$SERVER_PID" ]] && kill -0 "$SERVER_PID" 2>/dev/null; then
+    echo ""
+    echo "=== Stopping umodel-server (pid=$SERVER_PID) ==="
+    kill "$SERVER_PID" 2>/dev/null
+    wait "$SERVER_PID" 2>/dev/null || true
+    echo "  Stopped."
+  fi
+}
+trap cleanup EXIT
+
+PASS=0
+FAIL=0
+
+check_json() {
+  local label="$1"
+  local jq_expr="$2"
+  local expected="$3"
+  local json="$4"
+
+  local actual
+  actual=$(echo "$json" | jq -r "$jq_expr" 2>/dev/null || echo "__jq_error__")
+  if [[ "$actual" == "$expected" ]]; then
+    echo "  PASS: $label"
+    PASS=$((PASS + 1))
+  else
+    echo "  FAIL: $label (expected=$expected, got=$actual)"
+    echo "    ${json:0:200}"
+    FAIL=$((FAIL + 1))
+  fi
+}
+
+check_json_gt() {
+  local label="$1"
+  local jq_expr="$2"
+  local min="$3"
+  local json="$4"
+
+  local actual
+  actual=$(echo "$json" | jq -r "$jq_expr" 2>/dev/null || echo "0")
+  if [[ "$actual" -gt "$min" ]]; then
+    echo "  PASS: $label ($actual)"
+    PASS=$((PASS + 1))
+  else
+    echo "  FAIL: $label (expected > $min, got=$actual)"
+    echo "    ${json:0:200}"
+    FAIL=$((FAIL + 1))
+  fi
+}
+
+# ─── Pre-checks ───
+echo "=== [0/6] Pre-checks ==="
+[[ -x "$UMCTL" ]] || { echo "ERROR: $UMCTL not found. Run build.sh first."; exit 1; }
+[[ -x "$SERVER" ]] || { echo "ERROR: $SERVER not found. Run build.sh first."; exit 1; }
+command -v jq >/dev/null 2>&1 || { echo "ERROR: jq not found in PATH"; exit 1; }
+echo "  Binaries ready."
+
+# ─── 1. Start server ───
+echo ""
+echo "=== [1/6] Starting umodel-server (memory mode, port 18080) ==="
+"$SERVER" --addr :18080 --data ./data --graphstore memory &>/tmp/umodel-test-server.log &
+SERVER_PID=$!
+echo "  PID: $SERVER_PID"
+
+echo "  Waiting for server..."
+for i in $(seq 1 30); do
+  if curl -sf "$ADDR/healthz" >/dev/null 2>&1; then
+    echo "  Server ready (${i}s)"
+    break
+  fi
+  if [[ $i -eq 30 ]]; then
+    echo "  FAIL: Server did not become healthy in 30s"
+    cat /tmp/umodel-test-server.log
+    exit 1
+  fi
+  sleep 1
+done
+
+# ─── 2. Create workspace ───
+echo ""
+echo "=== [2/6] Creating workspace ==="
+WS_OUT=$("$UMCTL" --addr "$ADDR" workspace create "$WORKSPACE" 2>&1)
+check_json "workspace create" ".id" "$WORKSPACE" "$WS_OUT"
+
+# ─── 3. Import schema ───
+echo ""
+echo "=== [3/6] Importing model pack (schema) ==="
+IMPORT_OUT=$("$UMCTL" --addr "$ADDR" umodel import "$WORKSPACE" "$SAMPLE_DIR" 2>&1)
+check_json_gt "umodel import" ".imported" 0 "$IMPORT_OUT"
+
+# ─── 4. Write entities and relations ───
+echo ""
+echo "=== [4/6] Writing entities and relations ==="
+ENTITY_OUT=$("$UMCTL" --addr "$ADDR" entity write "$WORKSPACE" "$SAMPLE_DIR/sample-data/entities.json" 2>&1)
+check_json_gt "entity write (accepted)" ".accepted" 0 "$ENTITY_OUT"
+check_json "entity write (failed=0)" ".failed" "0" "$ENTITY_OUT"
+
+TOPO_OUT=$("$UMCTL" --addr "$ADDR" topo write "$WORKSPACE" "$SAMPLE_DIR/sample-data/relations.json" 2>&1)
+check_json_gt "topo write (accepted)" ".accepted" 0 "$TOPO_OUT"
+check_json "topo write (failed=0)" ".failed" "0" "$TOPO_OUT"
+
+# ─── 5. Queries ───
+echo ""
+echo "=== [5/6] Running queries ==="
+
+# 5a. List entity_set definitions
+Q1=$("$UMCTL" --addr "$ADDR" query run "$WORKSPACE" ".umodel with(kind='entity_set') | project domain,name | limit 5" 2>&1)
+check_json ".umodel query success" ".success" "true" "$Q1"
+
+# 5b. Query entities with field projection
+Q2=$("$UMCTL" --addr "$ADDR" query run "$WORKSPACE" ".entity with(domain='devops', name='devops.service') | project display_name,status,owner | limit 5" 2>&1)
+check_json_gt ".entity query rows" ".data.data | length" 0 "$Q2"
+
+# 5c. Keyword search
+Q3=$("$UMCTL" --addr "$ADDR" query run "$WORKSPACE" ".entity with(domain='devops', name='devops.service', query='checkout') | project display_name,status | limit 5" 2>&1)
+check_json_gt "keyword search rows" ".data.data | length" 0 "$Q3"
+
+# 5d. Topology query
+Q4=$("$UMCTL" --addr "$ADDR" query run "$WORKSPACE" ".topo | graph-call getDirectRelations([(:'devops@devops.service' {__entity_id__: '10000000000000000000000000000101'})]) | limit 20" 2>&1)
+check_json_gt "topo query relations" ".data.data | length" 0 "$Q4"
+
+# 5e. Agent discover
+Q5=$("$UMCTL" --addr "$ADDR" agent discover "$WORKSPACE" 2>&1)
+check_json_gt "agent discover tools" ".tools | length" 0 "$Q5"
+
+# ─── 6. Summary ───
+echo ""
+echo "=== [6/6] Summary ==="
+TOTAL=$((PASS + FAIL))
+echo "  Total: $TOTAL  Passed: $PASS  Failed: $FAIL"
+echo ""
+if [[ $FAIL -eq 0 ]]; then
+  echo "ALL TESTS PASSED."
+  exit 0
+else
+  echo "SOME TESTS FAILED."
+  exit 1
+fi
+----

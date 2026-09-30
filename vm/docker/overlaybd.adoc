@@ -1,0 +1,224 @@
+== overlaybd（DADI）加速镜像
+
+overlaybd（Overlay Block Device）是阿里巴巴云存储团队原创的**容器镜像加速格式**，
+已捐赠给 containerd 项目开源。它把镜像层组织成**块设备**而非文件系统层，
+配合按需加载（lazy pulling）、在线解压、P2P 数据分发，使容器冷启动速度接近热启动。
+
+DADI（Data Accelerator for Disaggregated Infrastructure）是这项技术在**阿里巴巴内部的称呼**，
+对外开源时统一叫 overlaybd，两者指的是同一套技术。
+
+需要澄清一个常见误解：**overlaybd 不是一个"标准规范"，而是规范之内的一种具体实现。**
+OCI Image Spec 只约束镜像的 manifest / config / layer 的组织方式，
+并不约束 layer 内部的数据格式。overlaybd 镜像仍然是**合法的 OCI 镜像**，
+只是 layer 换成了块设备格式的数据、使用特定的 media type，
+并以 tag 后缀区分。代价是：不安装 overlaybd-snapshotter 的节点无法直接运行它。
+
+== 加速镜像的两条技术路线
+
+|===
+|路线 |代表项目 |原理
+
+|**块级（block-level）**
+|**overlaybd / DADI**
+|镜像层是一个虚拟块设备，通过 TCMU 暴露给内核；可写层采用 log-structured 设计
+
+|文件级（file-level）
+|Nydus(EROFS)、stargz、SOCI
+|重建文件系统元数据索引，按文件粒度懒加载
+|===
+
+块级路线的关键差异在于：**它是目前唯一支持"直接构建加速镜像"的方案**。
+文件级方案必须先在 overlayfs 上构建出普通镜像，再事后转换成加速镜像。
+
+== 为什么"直接构建"优于"构建后转换"
+
+镜像构建流程都包含 pull、build、push 三步，三种落地链路的差异如下：
+
+**方案一：镜像仓库转换**
+
+[source,text]
+----
+基础镜像 pull --> 构建(host A) --> 增量 push --> 普通镜像 pull --> 转换(host B) --> 加速镜像 push --> 应用按需启动
+                                                    |--> 普通镜像 pull --> 应用启动
+----
+
+构建与转换在不同机器上完成，多出一次完整的镜像流转（push 后再 pull 到转换机），
+延迟高且占用镜像仓库网络资源；转换完成前应用发布享受不到加速，仍需完整 pull。
+
+**方案二：双版本构建（本地转换）**
+
+[source,text]
+----
+基础镜像 pull --> 构建 --> 增量 push --> 普通镜像 pull --> 应用启动
+                       |--> 转换（可能包含基础镜像）--> 加速镜像 push --> 应用按需启动
+----
+
+省掉了跨机传输，每层构建完即可开始转换，延迟大幅降低；
+但 push 永远是双份，且构建过程本身仍走较慢的 overlayfs。
+
+**方案三：直接构建 overlaybd 镜像**
+
+[source,text]
+----
+基础镜像按需加载（时间可忽略）--> 构建（更快）--> 加速镜像 push --> 应用按需启动
+----
+
+步骤最少、数据传输量最少，构建完成后即可直接享受加速能力。
+
+=== 三阶段各自的优势
+
+**pull**：普通镜像需要完整下载并解压基础镜像，而构建过程（安装程序、拷文件）
+实际只用到基础镜像中很少的一部分数据。overlaybd 按需加载，
+pull 阶段只拉取少量元数据，构建中对基础镜像的依赖再按需下载。
+同时也省下了基础镜像占用的本地磁盘空间。
+
+**build**：overlayfs 可写层性能较差（尤其 copy-up 场景），
+overlaybd 使用基于 log-structure 的可写层，**把随机写转为顺序写**，写入速度大幅提升。
+
+**push**：tgz 压缩率高但速度慢。overlaybd 使用自研压缩格式 zfile + lz4 算法，
+支持在线解压，压缩与解压速度都很快，省掉 push 阶段的压缩耗时。
+
+== 使用 buildkit 直接构建
+
+moby/buildkit 自 **v0.22** 起已原生支持 overlaybd 镜像构建，无需定制分支。
+
+=== 安装组件
+
+从各自官方 release 下载对应 platform/os 的安装包：
+
+. link:https://github.com/containerd/overlaybd/releases[overlaybd-tcmu] —— rpm 或 deb
+. link:https://github.com/containerd/accelerated-container-image/releases[overlaybd-snapshotter] —— rpm 或 deb
+. link:https://github.com/moby/buildkit/releases[buildkit] —— tar.gz 二进制，解压即可
+
+=== 配置鉴权
+
+buildkit 中的鉴权信息无法直接传递给 overlaybd，**必须单独配置**，二选一：
+
+方式一，新建或编辑 `/opt/overlaybd/cred.json`（格式与 docker 一致）：
+
+[source,json]
+----
+{
+  "auths": {
+    "registry.example.com": {
+      "username": "username",
+      "password": "password"
+    },
+    "registry.example.com/hello/world": {
+      "auth": "dXNl...."
+    }
+  }
+}
+----
+
+方式二，修改 `/etc/overlaybd/overlaybd.json`，让 overlaybd 复用 docker 的鉴权文件：
+
+[source,json]
+----
+{
+  "credentialConfig": {
+    "mode": "file",
+    "path": "/root/.docker/config.json"
+  }
+}
+----
+
+=== 启动 overlaybd 服务
+
+[source,shell]
+----
+sudo systemctl enable /opt/overlaybd/overlaybd-tcmu.service
+sudo systemctl start overlaybd-tcmu
+
+sudo systemctl enable /opt/overlaybd/snapshotter/overlaybd-snapshotter.service
+sudo systemctl start overlaybd-snapshotter
+----
+
+=== 启动 buildkitd
+
+[source,shell]
+----
+buildkitd \
+  --oci-worker-snapshotter=overlaybd \
+  --oci-worker-proxy-snapshotter-path=/run/overlaybd-snapshotter/overlaybd.sock
+----
+
+作为 systemd 服务运行时，可将 buildkit 的 tar.gz 解压到 `/usr/bin`，配置如下 unit：
+
+[source,ini]
+----
+[Unit]
+Description=buildkit-overlaybd service
+After=network.target local-fs.target
+Before=shutdown.target
+DefaultDependencies=no
+Conflicts=shutdown.target
+
+[Service]
+LimitNOFILE=1048576
+LimitCORE=infinity
+Type=simple
+ExecStartPre=modprobe overlay
+ExecStart=/usr/bin/buildkitd --oci-worker-snapshotter=overlaybd --oci-worker-proxy-snapshotter-path=/run/overlaybd-snapshotter/overlaybd.sock
+
+GuessMainPID=no
+Restart=always
+RestartSec=1s
+KillMode=process
+OOMScoreAdjust=-999
+
+[Install]
+WantedBy=multi-user.target
+----
+
+=== 构建加速镜像
+
+`FROM` 的基础镜像**必须**是带 `_containerd_accelerated` 后缀的 overlaybd 镜像，
+产出也必须带该后缀，并且必须指定 `compression=uncompressed,oci-mediatypes=true`：
+
+[source,dockerfile]
+----
+FROM registry.example.com/ns/redis:7.2_containerd_accelerated
+COPY a /opt/
+----
+
+[source,shell]
+----
+buildctl build --frontend dockerfile.v0 \
+  --local context=. --local dockerfile=. \
+  --output type=image,name=registry.example.com/ns/redis:7.2_build_1_containerd_accelerated,push=true,compression=uncompressed,oci-mediatypes=true
+----
+
+=== 关于 `_accelerated` 后缀
+
+还存在一个旧的 `_accelerated` 后缀，它是为兼容旧版 containerd 而存在的，
+需要额外调用工具生成。**当前各云上环境完全可以不再使用**，非必要不需要。
+
+== 注意事项
+
+[WARNING]
+====
+**后缀写错不会报错。** 如果 `FROM` 指向的是普通镜像，buildkit 会静默地按普通镜像流程构建，
+构建照样成功，只是白白失去了加速效果。排查加速不生效时优先检查 tag 后缀。
+====
+
+* `compression=uncompressed` 与 `oci-mediatypes=true` 两个 output 参数缺一不可
+* 鉴权配置是独立于 buildkit 的，忘记配 `/opt/overlaybd/cred.json` 会在拉取基础镜像时失败
+* 构建过程中通过网络安装软件包（apt/yum）往往是耗时大头，可配合代理 + 本地缓存进一步优化
+* 超大体积的层会成为上传瓶颈，必要时拆分为多层以提高上传并发
+
+== 效果量级
+
+社区实践中的参考数据：
+
+* 基础镜像 5G 的场景下，普通镜像的 pull 时间存在明显抖动，overlaybd 按需加载基本可忽略
+* 构建新增约 10G（压缩前）数据的镜像，全流程约 5 分钟，且多数时间花在上传阶段
+* 部分超大镜像用普通方式构建耗时不可接受，改用 overlaybd 直接构建后才具备可用性
+
+== 参考
+
+* link:https://github.com/containerd/overlaybd[containerd/overlaybd] —— 块设备本体（overlaybd-tcmu）
+* link:https://github.com/containerd/accelerated-container-image[containerd/accelerated-container-image] —— snapshotter 与转换/构建工具
+* link:https://containerd.github.io/overlaybd/[Overlay Block Device 官方文档]
+* link:https://github.com/moby/buildkit/blob/master/docs/overlaybd.md[buildkit docs/overlaybd.md] —— buildkit 原生构建 overlaybd 镜像
+* link:https://www.usenix.org/conference/atc20/presentation/li-huiba[DADI: Block-Level Image Service for Agile and Elastic Application Deployment (USENIX ATC '20)]

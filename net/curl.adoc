@@ -72,14 +72,27 @@ curl https://www.baidu.com \
 
 
 # POST JSON
+curl -X POST http://baidu.com  \
+    -H "Content-Type: application/json" \
+    -d @- <<'EOF'
+  {
+    "username":"xyz",
+    "password":"xyz"
+}
+EOF
+
 curl -X POST \
     -H "Content-Type: application/json" \
     -d '{"username":"xyz","password":"xyz"}' \
     http://localhost:3000/api/login
+
+
 curl -X POST \
     -H "Content-Type: application/json" \
     -d @./path/to/file.json \
     http://localhost:3000/api/login
+
+
 
 # POST XML
 curl -X POST \

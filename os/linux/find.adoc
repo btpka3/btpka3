@@ -59,7 +59,15 @@ find . -mmin  +7    # 按修改时间（分钟级）：7分钟前修改的文件
 find ~/mteebundle/logs -type f  -name "app.log*" -atime +1 -exec  ls -lh --time=atime --full-time {} \;
 find ~/mteebundle/logs -type f  -name "app.log*" -atime +1 -delete
 
-
+# 排除 *.test.ts ,
+# 排除 node_modules 目录,
+# 排除 backend/dist 目录,
+# 排除 runtime/dist ，
+# 排除 backend/src/config.ts
+# grep 包含出 "process.env" 的文件路径
+find packages \
+  \(   -path '*/node_modules' -o -path '*/backend/dist' -o -path '*/runtime/dist' \) -prune -o \
+  -type f ! -name '*.test.ts' -exec grep -l "process.env" {} +
 
 # 按权限搜索
 find . -perm 644    # 权限为644的文件

@@ -1,0 +1,297 @@
+
+* link:https://typesafe.ai/[jev]
+
+* link:https://docs.typesafe.ai/api[/v1/systemone]
+
+
+== 类型
+* noul ：二元判定，P(true)，问「是不是」。唯一不需要 criteria 的类型，返回的 noul 恒等于 P(true)（内部选项顺序固定 [false, true]）。
+  适合做闸门（是否升级、是否违规、是否流失），
+  但也最容易被零样本骗：evals 里 noul 只有 0.6667，且错的那两条是 P=0.0073、answer_confidence 0.9927 的「自信地答错」。
+
+* choice — 离散归类
+  问「该选哪一个」。criteria 给候选集，instructions 给判据。
+
+* score — 序数打分
+  问「到了哪一档」。criteria 是有序档位数组（最多 32 级）。
+
+
+== /v1/systemone
+
+[source,shell]
+----
+
+# 示例命令，请移除注释
+curl -X POST https://api.typesafe.ai/v1/systemone \
+  -H "Authorization: Bearer $TYPESAFE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d @- <<'EOF'
+{
+  "state": "",
+  "model": "jev-latest",
+  "questions":{
+       "question1" : {
+          "type": "noul",
+          "instructions": "Does this message express urgency?",
+          "criteria": ""
+       }
+  }
+}
+EOF
+----
+
+=== request body
+
+[source,js]
+----
+ {
+    // state : A plain string for text, or structured data (object/array) for things like chat logs, records, or the current state of your application
+    // string 类型的 state 示例
+    "state": "Hi, I've been trying to connect my Stripe account for 3 days and the integration keeps failing. I'm losing sales. Please help ASAP.",
+    // object 类型的 state 示例
+    // "state": {
+    //     "source_text": "Invoice #4471 issued March 3, 2026 to Beaver Dam Logistics for $12,840.00, net 30."
+    // }
+
+    // 要调用哪个模型
+    "model": "jev-latest",
+    // 要问的问题, map<string, Question>.
+    "questions": {
+      "urgency": {
+        "type": "noul",
+        "instructions": "Does this message express urgency?"  // string, object, array, or null
+        "criteria": "", // 	string, object, array, or null .  仅支持 type=="choice"
+        , // 	string, object, array, or null .  仅支持 type=="c
+      }
+    }
+  }
+----
+
+==== Question 类型
+基础结构
+[source,js]
+----
+{
+
+    "type"        : "noul",     // string : The type of question to ask
+                                // "noul":  compares one resume against several candidate records, one question per record, with the questions built in code.
+                                // "choice":  describes two easily confused options with what each covers, what it’s not for, and examples.
+                                // "score":  gives each level a description and example situations.
+    "instructions": "",         // string | object | array. 支持所有 type.
+                                // 如果是Object类型，则通常有 field 字段说明要检查的字段
+    "criteria": {                                   // criteria.true,criteria.false : 仅支持 type=="noul"
+        "true" : {
+            "what": "Asks the recipient to reply with, type, or send a password, PIN, one-time code, or other security sensitive answer",
+            "examples": [
+                "Reply with your password",
+                "Send us the 6-digit code you just received"
+            ]
+        },
+        "false" : {
+            "what": "No sensitive credential is requested",
+            "examples": [
+                "Reset your password from the settings page",
+                "Your statement is ready"
+            ]
+        }
+    }
+}
+----
+
+===== noul 类型
+
+[source,js]
+----
+{
+    "type"          : "noul",
+    "instructions"  : {
+        "source_text": "Invoice #4471 issued March 3, 2026 to Beaver Dam Logistics for $12,840.00, net 30."
+    },
+    // Map<"true"|"false",?> 类型的   criteria 仅支持 type=="noul"
+    "criteria": {                                   // criteria.true,criteria.false : 仅支持 type=="noul"
+        "true" : {
+            "what": "Asks the recipient to reply with, type, or send a password, PIN, one-time code, or other security sensitive answer",
+            "examples": [
+                "Reply with your password",
+                "Send us the 6-digit code you just received"
+            ]
+        },
+        "false" : {
+            "what": "No sensitive credential is requested",
+            "examples": [
+                "Reset your password from the settings page",
+                "Your statement is ready"
+            ]
+        }
+    },
+    "criteria": {
+        "true": "Explicitly time-sensitive",
+        "false": "No urgency expressed"
+    }
+}
+----
+
+===== choice 类型
+[source,js]
+----
+{
+    "type"          : "choice",
+    "instructions"  : {
+        "field": {
+            "name": "customer_name",
+            "type": "string",
+            "description": "The organization the invoice was issued to."
+        },
+        "question": "Which option is the value of `field` in `source_text`?"
+    },
+    // Map<String,?> 类型的 criteria 仅支持 type=="choice"
+    "criteria": {
+        "billing": {
+          "what": "Charges, invoices, refunds, or subscriptions",
+          "not_for": "Order tracking or account access",
+          "examples": [
+            "I was charged twice",
+            "Where is my refund?"
+          ]
+        },
+        "orders": {
+          "what": "Order status, delivery, cancellation, or returns",
+          "not_for": "Charges or account access",
+          "examples": [
+            "Where is my package?",
+            "Cancel my order"
+          ]
+        },
+        "account": {
+          "what": "Login, password, profile, or security",
+          "not_for": "Charges or delivery",
+          "examples": [
+            "I can't log in",
+            "Change my email"
+          ]
+        }
+      }
+}
+----
+
+===== score 类型
+[source,js]
+----
+{
+    "type"          : "score",
+    "instructions"  : {
+        "field": {
+            "name": "amount_due",
+            "type": "number",
+            "unit": "USD",
+            "description": "The total the invoice asks to be paid."
+        },
+        "question": "How large is the `field` value in `source_text`?"
+    },
+    // Array 类型的   criteria 仅支持 type=="score"
+    // 内部元素是 String  的 criteria 示例
+    "criteria": [
+        "Under $1,000",
+        "$1,000 to $10,000",
+        "$10,000 to $100,000",
+        "$100,000 to $1,000,000",
+        "Over $1,000,000"
+    ],
+    // 内部元素是Object的 criteria 示例
+    "criteria": [
+        {
+          "summary": "One change, clearly stated",
+          "signals": [
+            "A single fix or feature",
+            "Nothing described as \"also\" or \"while I was in there\""
+          ]
+        },
+        {
+          "summary": "One main change plus a small related tweak",
+          "signals": [
+            "A primary change and one minor adjacent edit",
+            "The tweak supports the main change"
+          ]
+        },
+        {
+          "summary": "Several independent changes bundled together",
+          "signals": [
+            "Two or more unrelated fixes or features",
+            "Changes that could each be their own PR"
+          ]
+        }
+    ]
+}
+----
+
+
+=== response body
+
+[source,js]
+----
+{
+    "model": "jev-1.13.0",
+    "answers": {         // map<string, Answer>
+        "is_urgent": {
+            "type": "noul",
+            "noul": 0.95
+        }
+    },
+    "usage": {
+        "input_tokens": 296,
+        "output_tokens": 20
+    }
+}
+----
+
+
+==== Answer 类型
+
+===== noul 类型
+
+[source,js]
+----
+{
+    "type": "noul",
+    "noul": 0.95   // 0 (no) to 1 (yes).
+}
+----
+
+===== choice 类型
+
+[source,js]
+----
+
+{
+    "type": "choice",
+    "choice": "billing",
+    "probabilities": {
+        "billing": 0.88,
+        "technical": 0.12,
+        "sales": 0.0
+    },
+    "confidence": 0.81
+}
+----
+
+===== score 类型
+
+[source,js]
+----
+{
+    "type": "score",
+    "score": 1.05,
+    "legend": {
+        "0": "Calm",
+        "1": "Frustrated",
+        "2": "Very angry"
+    },
+    "probabilities": {
+        "0": 0.0,
+        "1": 0.95,
+        "2": 0.05
+    },
+    "confidence": 0.92
+}
+----
+

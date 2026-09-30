@@ -393,8 +393,9 @@ ZK_ADDR=mse-b08b8562-zk.mse.aliyuncs.com  \
 vmtool -x 2 --action getInstances --className com.alibaba.security.mtee.sup.monitor.service.ZkClient --express '
 #curator=instances[0].curatorFramework,
 #zookeeper=#curator.getZookeeperClient().getZooKeeper(),
-#zookeeper.cnxn.hostProvider.serverAddresses +""
+#zookeeper.cnxn.hostProvider.serverAddresses +" :" + #zookeeper.getState()
 '
+
 
 # 获取 zookeeper 客户端 配置
 # curatorFramework => zookeeper => zkClientConfig

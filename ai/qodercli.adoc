@@ -1,0 +1,96 @@
+* link:https://qoder.com/zh/cli[qodercli]
+
+[source,shell]
+----
+# 安装（MacOS/Linux）
+curl -fsSL https://qoder.com/install | bash
+qoder --version
+qodercli --version
+qoder --help
+# 查询当前信息，如果已登录，会显示用户信息
+qoder status -o json
+# 列出可用模型(cantus)
+qoder --list-models
+# --print : 非交互模式
+qoder --print --model Cantus  '我是谁？'
+# Cantus 模型虽然不在可用模型列表中，但实测可用
+qoder -p -o json "我是谁？" | jq -r '.modelUsage | keys[]'
+
+--dangerously-skip-permissions
+# --remote-session/--remote-control 的参数值，先给某个 GitHub 仓库安装 Qoder GitHub App，
+# 然后在该仓库目录下执行 qodercli --remote，输出里的 Session ID 即是；
+# 它的角色是让本地 CLI 作为 headless worker 接受云端会话的调度执行，而不是反过来连接云端实例。
+# - ENV_REMOTE_CONTROL_SERVER
+# - ENV_REMOTE_CONTROL_API_BASE
+# - ENV_REMOTE_CONTROL_WEB_BASE
+
+
+# 常用命令
+qoder --dangerously-skip-permissions --model Cantus '我是谁？'
+qoder --dangerously-skip-permissions -p '执行命令 `a1 auth whomai`, 给出输出结果'
+----
+
+=== 项目配置文件
+
+[source,shell]
+----
+<项目>/.qoder/
+├── settings.json          # 项目级配置（可提交）
+├── settings.local.json    # 本地项目配置（不提交）
+├── rules/                 # 项目级规则文件（*.md）
+├── skills/                # 项目级 Skills
+├── worktrees/             # --worktree 创建的隔离工作树
+└── scheduled_tasks.json   # 定时任务定义
+----
+
+
+==== settings.json
+
+- 个人： `~/.qoder/settings.json`
+- 项目： `./.qoder/settings.json`
+- 本地： `./.qoder/settings.local.json` 当前机器上的项目私有设置，例如本地服务地址、个人临时覆盖。
+
+```js
+{
+  "general": {
+    "defaultPermissionMode": "bypass_permissions"  //
+        // - default ：
+        // - accept_edits
+        // - plan
+        // - auto
+        // - bypass_permissions : 自动放行, 等同于命令开关  --yolo, --dangerously-skip-permissions 。
+        //   yolo = You Only Live Once（人生只有一次）。原本是网络流行语，被开发者社区借用来自嘲"不管了，直接梭哈"的操作风格。
+        // - dont_ask : 自动拒绝
+  }
+}
+```
+
+
+==== scheduled_tasks.json
+
+==== AGENTS.md
+
+[source,shell]
+----
+~/.qoder/AGENTS.md
+./AGENTS.md
+./AGENTS.local.md
+./.qoder/rules/**/*.md
+----
+
+
+== skills
+
+* link:https://github.com/mattpocock/skills/tree/main/skills/engineering/grill-with-docs[grill-with-docs]
+* link:https://github.com/mattpocock/skills/tree/main/skills/engineering/to-spec[to-spec]
+* link:https://github.com/mattpocock/skills/tree/main/skills/engineering/to-tickets[to-tickets]
+* link:https://github.com/mattpocock/skills/tree/main/skills/engineering/implement[implement]
+
+
+[source,shell]
+----
+/grill-with-docs —— 相关文档拷问式访谈，逐条厘清需求与设计决策；同时沉淀 ADR 与术语表到 docs/。
+/to-spec —— 把对话综合成一份 spec（PRD），发布到项目 issue tracker（本地 markdown，.scratch/）。
+/to-tickets —— 把 spec 拆成一组 tracer-bullet 工单（含彼此的阻塞依赖），发布到 tracker（.scratch/，每个工单一份文件）。
+/implement —— 依据 spec 或工单落地实现代码。
+----

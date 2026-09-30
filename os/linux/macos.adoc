@@ -113,3 +113,45 @@ setopt
 ==  修改 hosts
 * link:https://switchhosts.app/zh[SwitchHosts]
 * link:https://www.easyhosts.cn/zh/[EasyHosts]
+
+
+== 互联网下载的可执行程序不信任
+
+
+"xxxBin" is damaged and can’t be opened. You should move it to the Trash.
+
+[source,shell]
+----
+xattr -d com.apple.quarantine ~/Downloads/xxxBin
+----
+
+
+== 快捷键
+
+[source,shell]
+----
+# System Settings → Desktop & Dock → Windows
+入口在 系统设置 → 桌面与程序坞（Desktop & Dock），往下滚到「Windows（窗口）」分组，里面就是窗口平铺的全部开关：
+
+将窗口拖到屏幕左边缘或右边缘以平铺（当前已开）
+将窗口拖到菜单栏以填满屏幕（已开）
+拖移窗口时按住 ⌥ 键以平铺（已开）
+平铺的窗口留有边距（当前关）
+
+Fn（地球仪键）+ ← 即可把当前窗口贴到左半屏，同理 Fn + → 是右半屏、Fn + ↑ 是最大化、Fn + F 是全屏
+
+移动到第二个屏幕
+
+这个系统默认没有快捷键，需要借助窗口管理工具。推荐开源免费的
+
+Rectangle
+（brew install --cask rectangle 即可安装），装好后：
+Ctrl + Option + Cmd + →：窗口移到下一个显示器
+Ctrl + Option + Cmd + ←：移到上一个显示器
+Ctrl + Option + ← / →：左半屏 / 右半屏（如果你不想用 Fn 键的话）
+Rectangle 是老牌 Spectacle 的继任者，纯本地运行、无后台服务，和你偏好开源轻量的习惯比较搭。需要我帮你直接装上并配好快捷键吗？
+----
+
+
+https://rectangleapp.com/
+

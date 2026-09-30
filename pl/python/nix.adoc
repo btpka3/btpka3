@@ -1,0 +1,50 @@
+
+link:https://nixos.org/[nix]
+
+
+，Nix 是一个跨平台（支持 Linux、macOS）的现代化、纯函数式包管理器。
+
+在开发者圈子里，它常被用来作为一种比 Docker 更轻量、比传统虚拟环境（如 venv、nvm）更彻底的项目依赖管理工具。
+
+
+== Nix 有什么特别之处？（相比 apt、brew、Docker）
+传统的包管理器（如 Ubuntu 的 apt、Mac 的 Homebrew）很容易遇到“依赖地狱”或“在我的机器上能跑，你的机器上跑不了”。Nix 采用了一套完全不同的哲学：
+
+* 绝对的环境隔离与不污染系统：
+Nix 不会把软件塞到 /usr/bin 或 /usr/local，而是全部存放在 /nix/store/<哈希值>-软件名/ 下。每个版本的软件都有唯一的哈希前缀，无论装多少个不同版本的 Python/Node/GCC，都不会互相冲突。
+极度精确的“可复现性”（Reproducibility）：
+
+* Nix 构建软件时，输入、源码、编译器、环境变量甚至构建时间都会被哈希锁定。别人在两年前构建的软件，你在今天构建，产物和行为依然分毫不差。
+原生运行，性能零损耗：
+
+* 它不像 Docker 那样跑在容器或虚拟机里，Nix 安装的软件是直接跑在宿主操作系统上的，但又享受着像容器一样的依赖隔离。
+
+
+== Flake
+
+Flake（雪花） 是 Nix 的现代标准化规范与依赖锁定机制。
+
+如果用其他语言的生态来打个比方：
+* 在 Node.js 里，你有 package.json 和 package-lock.json
+* 在 Rust 里，你有 Cargo.toml 和 Cargo.lock
+* 而在 Nix 里，flake.nix + flake.lock 就是这个角色。
+
+
+npm 只能管理 JavaScript 库；而 Nix 管理的是任何东西——C/C++ 动态库、Python 解释器、系统工具（如 openssl、bash、gcc、glibc）。
+
+如果两个包A,B 都依赖C,但依赖的版本不一样会怎样？
+
+会按照包的绝对路径去重，不同的会内存中加载多份，用内存换程序运行不报错。
+如果 C 要启动固定端口，写固定文件，修改固定内存，则会冲突。
+此时要么通过 “参数化”环境变量（推荐做法）加以区分，要么用docker等隔离冲突。
+
+
+
+
+== install
+
+[source,bash]
+----
+# macos
+curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install | sh
+----

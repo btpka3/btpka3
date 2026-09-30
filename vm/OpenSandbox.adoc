@@ -11,3 +11,57 @@
 ** Linux : link:https://github.com/containers/bubblewrap[bubblewrap]
 
 OpenSandbox 是阿里巴巴开源的面向 AI 应用的通用沙箱平台，提供多语言 SDK、统一的沙箱 API 以及 Docker/Kubernetes 运行时。该项目已入选 CNCF Landscape，采用 Apache 2.0 开源协议。
+
+
+
+
+== Server 端的原理
+
+server（opensandbox-server）本身只是控制面，不碰容器内部。它做三件事：认证与请求校验、生命周期编排（把创建/删除委托给 Docker 或 Kubernetes runtime 后端）、持久化管理元数据（默认 SQLite）。
+真正的关键设计是数据面：每个沙箱 = 用户工作负载容器 + 注入的 execd 守护进程（一个 Go/Gin 写的 HTTP 服务，跑在容器内部）。
+创建完成后，SDK 执行命令、读写文件、跑代码不走 docker exec，而是直连容器内的 execd HTTP API（/command、/files/*、/code、/pty WebSocket、/metrics，输出用 SSE 流式回传）。
+所以 docker/k8s 只负责"把容器拉起来"，之后一切交互都经 execd 这个受控通道。
+
+相比裸 docker 额外做的事
+
+大致五类。生命周期治理：TTL 过期与续期（重启后定时器可恢复）、pause/resume、snapshot 快照恢复、异步创建、沙箱池预热。
+网络治理：bridge 模式端口分配与 endpoint 解析/ingress 路由、沙箱间互不可达（文档专门论证了 K8s NetworkPolicy 不够用，改由 egress sidecar 在沙箱内部做 default-deny）、FQDN 粒度的出网控制。
+安全加固：创建容器时注入 drop capabilities、no_new_privileges、seccomp/AppArmor、pids_limit；
+容器内还有 isolated session（bubblewrap 命名空间）和可选的 hardening floor（丢弃全部 capabilities + syscall 黑名单）。
+多租户与凭据：API Key 认证、metadata、Credential Vault（经出口代理向白名单域名透明注入凭据，密钥不进沙箱）。可观测性：指标、诊断 API、OTLP 导出。
+
+能否拦截 CLI 执行
+
+分三层看。凡是经过 SDK / osb CLI 发起的命令，都走 execd 的 API 通道，平台天然看到完整命令、流式输出，并能 interrupt 中断、按 session 管理——这是API 网关级的管控与审计，文档还提到有 eBPF 审计记录用于打 sandbox_id 归属。
+
+但要注意边界：容器里不经 execd 的进程（镜像 entrypoint 自己 fork 出来的）不受这个通道约束，execd 文档明确说 lifecycle hooks 不是安全边界；对这部分只能靠容器隔离、egress 网络拦截和 isolated session 兜底。
+另外没有内置的"命令黑白名单"过滤能力。
+网络层则是真拦截：egress sidecar 用 iptables 把 DNS 透明劫持到本地代理（拒绝域名返回 NXDOMAIN），dns+nft 模式在网络层 default-deny，实验性支持 HTTPS MITM；
+deny.always 规则优先级最高、用户 API 无法覆盖、fail-closed。
+
+能否限定路径的文件读写
+
+两个维度都有。宿主机侧：server 配置 [storage].allowed_host_paths 是 host bind mount 的路径前缀白名单，默认为空 = 拒绝一切宿主目录挂载（secure-by-default），沙箱请求挂载白名单外的 host 路径会被 server 拒绝。
+沙箱内部：默认边界就是容器 rootfs；如果要做"容器内只允许访问某些路径"，机制是 execd 的 isolated session——用 bwrap 起独立命名空间，
+只暴露 workspace 加显式声明的 binds（每条可指定 readonly），且所有可写挂载源路径必须落在 allowed_writable 白名单内（默认 /workspace /mnt /media /data），
+按符号链接解析后的真实路径校验、防 symlink 逃逸，白名单为空则全部拒绝。
+
+一句话总结：server = 生命周期控制面，execd = 容器内的受控执行通道，egress = 出网拦截层；"拦截"发生在 API 通道和网络层，而不是进程/内核级过滤。
+
+
+== opt-in 的内核级兜底
+
+可以处理 exec http api 通道外的 命令执行：
+
+第一，eBPF 审计（OSEP-0018 §5，默认关）。
+execd-ebpf 变体把探针挂在 sandbox cgroup 上——注意是按 cgroup 圈定，
+所以 agent fork 出来的所有子孙进程都在观察范围内，
+记录三类事件：exec（执行了什么文件、父进程是谁）、connect（连了哪个 IP:port）、privilege（uid/gid 变化、capability 提升），输出 JSONL 审计日志。
+但注意两点：这是审计不阻断；
+而且当前版本 server 端 [ebpf] enabled 自动选择二进制还没接好，得显式跑 execd-ebpf，还要求 CAP_BPF + CAP_PERFMON + BTF 内核（≥5.10），gVisor/Kata 下不可用。
+
+第二，Hardening floor（OSEP-0018 §4，默认关）。开启后 entrypoint、/command、PTY 等所有用户代码进程都经 opensandbox-launcher 启动，在 fork 和 exec 之间套上：capabilities 全丢、no_new_privs、seccomp 系统调用黑名单（mount/ptrace/bpf/seccomp）、可选 Landlock 文件系统禁锢。Landlock 正是你要的"限定路径读写"的内核级答案：可写路径只剩内置集（/tmp、/run、allowed_writable）加显式声明的 extra_writable，其余一律拒绝。关键在于 Landlock/seccomp 规则会被所有子孙进程继承且只能收紧不能放松——所以 agent 派生的每个子进程都被同样约束。这是阻断，但粒度是 syscall/路径级，不是"某条命令"级。
+
+第三，egress 网络层不受影响。DNS 劫持、nftables default-deny、HTTPS MITM 都发生在网络命名空间层面，跟进程是谁拉起的无关，agent 的出网照样被拦截。
+
+实践建议：如果你需要逐命令的可见性和控制权，更稳的拓扑是反过来放——AI agent 跑在沙箱外（可信侧），通过 SDK 把每条命令送进沙箱执行，这样每条命令天然走 execd 通道，可审计可中断；沙箱内只跑不可信的工作负载。官方 examples 里 claude-code 之类是"agent 进沙箱"的跑法，那种模式下默认配置对 agent 内部命令就是盲的，想要审计必须把 eBPF observation 打开。

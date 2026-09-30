@@ -1,4 +1,4 @@
-* link:https://code.claude.com/docs/en/overview[claude]
+* link:https://code.claude.com/docs/zh-CN/overview[claude]
 * link:https://github.com/siteboon/claudecodeui[Claude Code UI],
 * link:https://cloudcli.ai/docs[claude-code-ui]
 * link:github.com/anthropics/claude-code[github : anthropics/claude-code]
@@ -81,7 +81,7 @@ claude mcp add \
   --env ACCESS_KEY_SECRET=${ACCESS_KEY_SECRET} \
   --scope user --transport stdio \
   ${MCP_NAME} \
-  -- uvx xxx@latest
+  -- uvx xxx@latest《mtee-bundle版本列表
 
 claude mcp remove --scope user skylarkmcpserver
 
@@ -99,9 +99,13 @@ claude --permission-mode plan  ...
 # 非交互式 处理
 claude -p "your promote" --output-format json
 
+claude -p "/plugin" --output-format json
+
+claude plugin list
 claude plugin marketplace
 claude plugin marketplace list
 claude plugin marketplace add anthropics/claude-code
+
 
 ----
 
@@ -135,7 +139,9 @@ claude plugin marketplace add anthropics/claude-code
 /statusline
 /goal
 /workflows ultrawork
-
+/effort ultracode   # Claude 会对每个实质性任务自动判断是否需要 workflow，不需要你手动加关键词。
+                    # 这个设置只在当前会话有效，回到日常工作可以用 /effort high 切回来。
+/deep-research
 ----
 
 == 配置
@@ -169,6 +175,14 @@ claude plugin marketplace add anthropics/claude-code
         "Bash(cat *)"
       ]
     }
+    "skillOverrides": {
+         "some-global-skill": "off",  // "on"（默认，完全可见）,"name-only"（只列名不列描述）, "user-invocable-only"（Claude 不可见但用户可 / 调用）、"off"（完全隐藏）
+    },
+    "enabledPlugins": {
+      "unwanted-plugin@team-marketplace": false
+    },
+    "disabledMcpjsonServers": ["unwanted-server"] // 禁用某些MCP,
+    "disableWorkflows": true // 禁用工作流
   }
 ----
 
@@ -508,3 +522,129 @@ hooks: {} #限定于此 skill 生命周期的 hooks
 paths: [""] # Glob 模式，限制何时激活此 skill。接受逗号分隔的字符串或 YAML 列表。
 shell: # 用于此 skill 中 !`command` 和 ```! 块的 shell
 ----
+
+
+
+== 自定义 Skill / Agent / Plugin
+
+[source,plain]
+----
+一、Skill（自定义技能）
+
+本质：可复用的提示词指令片段，封装在 SKILL.md 文件中。
+
+文件结构：
+my-skill/
+  SKILL.md           # 主文件，YAML frontmatter + 正文指令
+  reference.md       # 可选参考资料
+  scripts/           # 可选脚本
+
+存放位置：
+- 项目级：.claude/skills/<name>/SKILL.md
+- 用户级：~/.claude/skills/<name>/SKILL.md
+
+关键 frontmatter 字段：description、allowed-tools、model、context（设 fork 可在子 agent 中运行）、agent（指定 subagent 类型）
+
+调用方式：用户 /skill-name 手动调用，或 Claude 根据 description 自动触发
+
+热加载：修改后当前会话立即生效
+
+---
+二、Agent（自定义子代理）
+
+本质：拥有独立上下文窗口的 AI 子会话，有自己的系统提示词、工具权限和模型。
+
+文件格式：单个 Markdown 文件
+---
+name: code-reviewer
+description: Reviews code for quality
+tools: Read, Glob, Grep
+model: sonnet
+---
+你是一个代码审查专家...（正文即系统提示词）
+
+存放位置：
+- 项目级：.claude/agents/<name>.md
+- 用户级：~/.claude/agents/<name>.md
+
+关键 frontmatter 字段：name（必填）、description（必填）、tools（工具白名单）、model、permissionMode、maxTurns、skills（预加载技能）、mcpServers、hooks
+
+调用方式：Claude 自动委托、@agent-name、claude --agent <name> 整个会话切换
+
+注意：修改后需重启会话才能生效
+
+
+---
+三、Plugin（自定义插件）
+
+本质：自包含的分发容器，可打包 skills + agents + hooks + MCP servers + 主题等多种组件。
+
+目录结构：
+my-plugin/
+  .claude-plugin/
+    plugin.json        # 插件清单
+  skills/              # 包含 Skills
+  agents/              # 包含 Agents
+  hooks/               # Hook 配置
+  .mcp.json            # MCP 服务器
+  bin/                 # 可执行文件（自动加入 PATH）
+  themes/              # 颜色主题
+
+核心 CLI 命令：
+claude plugin init <name>       # 脚手架创建
+claude plugin install <plugin>  # 安装
+claude plugin validate ./dir    # 校验
+
+分发方式：
+- 私有 Git 仓库作为 marketplace
+- 社区公共 marketplace（需审核）
+- 本地 --plugin-dir 或 skills-dir 自动发现
+
+---
+四、核心差异对比
+
+┌────────────┬───────────────────────┬──────────────────────────┬──────────────────────────┐
+│    维度    │         Skill         │          Agent           │          Plugin          │
+├────────────┼───────────────────────┼──────────────────────────┼──────────────────────────┤
+│ 本质       │ 提示词指令            │ 独立 AI 子会话           │ 分发容器（打包多种组件） │
+├────────────┼───────────────────────┼──────────────────────────┼──────────────────────────┤
+│ 文件       │ SKILL.md + 支撑文件   │ 单个 .md 文件            │ 目录包 + plugin.json     │
+├────────────┼───────────────────────┼──────────────────────────┼──────────────────────────┤
+│ 执行上下文 │ 主对话内联（可 fork） │ 始终独立上下文           │ 不直接执行               │
+├────────────┼───────────────────────┼──────────────────────────┼──────────────────────────┤
+│ 工具控制   │ allowed/disallowed    │ tools 白名单             │ 通过内含组件间接控制     │
+├────────────┼───────────────────────┼──────────────────────────┼──────────────────────────┤
+│ 热加载     │ 即时生效              │ 需重启会话               │ /reload-plugins          │
+├────────────┼───────────────────────┼──────────────────────────┼──────────────────────────┤
+│ 版本管理   │ 无                    │ 无                       │ version 字段 / git SHA   │
+├────────────┼───────────────────────┼──────────────────────────┼──────────────────────────┤
+│ 命名空间   │ 无（同名覆盖）        │ 无（同名覆盖）           │ 有（plugin:skill）       │
+├────────────┼───────────────────────┼──────────────────────────┼──────────────────────────┤
+│ 最佳场景   │ 编码规范、checklist   │ 代码审查、调试等隔离任务 │ 团队共享、跨项目复用     │
+└────────────┴───────────────────────┴──────────────────────────┴──────────────────────────┘
+
+五、三者关系
+
+Plugin（容器/分发包）
+  |
+  +-- skills/    --> 包含 Skills
+  +-- agents/    --> 包含 Agents
+  +-- hooks/     --> Hooks
+  +-- .mcp.json  --> MCP Servers
+  +-- bin/       --> 可执行文件
+  +-- themes/    --> 主题
+
+简而言之：
+- Skill = 指令层扩展，轻量灵活
+- Agent = 执行者层扩展，隔离受控
+- Plugin = 分发层扩展，把 Skill + Agent + 其他组件打包成可安装、可版本化的完整包
+
+如果只是自用，直接在 ~/.claude/skills/ 或 ~/.claude/agents/ 下创建文件即可。需要团队共享时，再包装成 Plugin 分发。
+
+----
+
+
+== managed-settings.json
+
+企业托管设置 managed-settings.json（优先级最高、覆盖用户配置）：macOS 在 /Library/Application Support/ClaudeCode/managed-settings.json，Linux 在 /etc/claude-code/managed-settings.json。相关策略键：
+

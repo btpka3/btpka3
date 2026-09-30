@@ -457,3 +457,41 @@ is:archived                             # 限定对仓库的属性进行过滤
                                         # is:verdored
                                         # is:vgenerated
 ----
+
+
+## github cli
+* https://cli.github.com/[github cli]
+
+[source,shell]
+----
+brew install gh
+----
+
+
+## GitHub 2FA: two factor authentication,
+
+### passkey (推荐)
+
+基于 FIDO2/WebAuthn ， 二维码扫描后的内容是 "FIDO:/xxxx"
+
+FIDO:/ = GitHub 的 "Passkeys"。你之前扫到的 FIDO:/ 二维码正是 passkey 的跨设备注册/认证流程。另外注意 GitHub 里还有个 "Security keys" 选项,它也是 FIDO2 协议,但特指硬件安全密钥;两者在 GitHub 看来都算"基于 FIDO2/WebAuthn 的凭据"。
+
+关于推荐程度:是的,passkey 是 GitHub 目前首推的方式。官方文档明确把 passkey 列为推荐选项,理由也很实在:
+
+抗钓鱼。TOTP 的 6 位码可以被钓鱼网站实时中继骗走,而 passkey 基于域名绑定(凭据只认 github.com),钓鱼站点拿不走也用不了。
+一步到位。passkey 同时覆盖密码和 2FA 两个环节,GitHub 认可它直接满足两步验证要求,登录时不用再掏手机抄验证码。
+GitHub 这两年一直在产品层面推它:登录页默认引导、2FA 设置页里 passkey 排在最显眼位置,还搞过全员迁移 passkey 的活动。
+所以优先级大致是:passkey(首选)> 硬件安全密钥(同级别、更硬核)> Authenticator app TOTP(经典保底)> SMS(最弱,GitHub 自己都不推荐,只留作后备)。结合你之前的操作:在 Mac 或 Windows 上给 GitHub 注册一个 passkey(存 iCloud 钥匙串/Windows Hello/Bitwarden 均可),再留一个 TOTP 或恢复码兜底,就是当前最推荐的组合
+
+- 华为手机浏览器
+- Apple iCloud 钥匙串——Mac/iPhone 的 Touch ID、Face ID。你的 Mac 现在就能用,大陆网络无障碍,给你注册 GitHub passkey 的首选入口。
+
+- Windows Hello——Windows 10/11 本机 TPM,适合有 Windows 电脑的人。
+- Google 密码管理工具——覆盖 Android 手机和 Windows/macOS/Linux 上的 Chrome,靠 Google 账号跨设备同步。 大陆网络下不可用,直接排除。
+- HarmonyOS NEXT 系统凭据——华为机自带的账号/凭据体系,只在你华为设备上生效,生态还在成长期。
+
+### Authenticator app
+是泛指任何支持 TOTP 标准(基于时间的一次性密码,RFC 6238)的验证器应用。
+
+TOTP(otpauth://)= GitHub 的 "Authenticator app"。GitHub 2FA 设置里选这个入口,给出的二维码就是 otpauth:// 格式,任何 TOTP 验证器都能扫, 生成 6 位动态码。
+

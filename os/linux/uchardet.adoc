@@ -1,5 +1,7 @@
 https://github.com/BYVoid/uchardet[uchardet]
 
+https://www.freedesktop.org/wiki/Software/uchardet
+
 === 批量检测，并变更文件编码
 
 [source,bash]

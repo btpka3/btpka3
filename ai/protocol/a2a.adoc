@@ -1,4 +1,21 @@
 link:https://a2a-protocol.org/latest/[Agent2Agent (A2A)]
 
 * link:https://github.com/a2aproject/a2a-java[a2aproject/a2a-java]
- 
+
+
+[source,java]
+----
+// client
+org.a2aproject.sdk.client.http.A2AHttpClient
+    org.a2aproject.sdk.client.http.JdkA2AHttpClient
+    org.a2aproject.sdk.client.http.vertx.VertxA2AHttpClient
+org.a2aproject.sdk.client.http.A2AHttpResponse
+// server
+org.a2aproject.sdk.server.rest.quarkus.A2AServerRoutes
+  // 该类绑定了 vertx-web ，如果要 复用 spring-mvc  的 http 端口，则需要 基于spring 的概念 简单封装一个 Controller.
+org.a2aproject.sdk.server.requesthandlers.RequestHandler
+    org.a2aproject.sdk.server.requesthandlers.DefaultRequestHandler
+org.a2aproject.sdk.server.agentexecution.AgentExecutor
+org.a2aproject.sdk.server.tasks.TaskStore
+org.a2aproject.sdk.server.events.QueueManager
+----

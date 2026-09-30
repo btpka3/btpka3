@@ -15,3 +15,45 @@ QoderWork 本身运行在你本机的 secure workspace 里，没有使用 Docker
 
 
 == skill
+
+== qodercli
+
+[source,shell]
+----
+# 执行命令（包含额外指令）
+qodercli -p '/review 重点检查注释覆盖情况'
+
+
+ls ~/.qoder/commands/
+
+
+/deep-research  # 运行工作流
+/workflows      # 列出工作流
+
+----
+
+
+* Subagent ：单个聚焦子任务，只需要把总结返回主会话。
+* Skill ：可复用的说明、领域知识，或主 Agent 应该遵循的流程。
+* 动态工作流 ：需要多个子 Agent、多个阶段、并行分支或验证轮次的可复用编排。
+
+
+.Qoder vs. Claude
+[#tbl-qoder-vs-claude,cols="2,1,1"]
+|===
+| 作用| Qoder | Claude
+
+|sub agent: 列表| `qodercli agents list`,`/agents` |
+|sub agent:实例: 通用调研| "general-purpose" |
+|sub agent:实例: 代码探索| "Explore" |
+|sub agent:实例: 方案设计| "Plan" |
+
+
+|工作流:运行|`/deep-research`|`/deep-research`
+|工作流:列出|`/workflows`|`/workflows`
+
+|===
+
+
+/goal
+

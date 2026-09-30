@@ -1,0 +1,14 @@
+* link:https://github.com/deepseek-ai/deepseek-harness[deepseek-ai/deepseek-harness]
+* link:https://www.deepseek.com/harness/[deepseek-harness]
+
+[source,shell]
+----
+#npx @deepseek-ai/dsh web
+
+pnpm add -g --config.registry=https://registry.npmjs.org \
+  --allow-build=node-pty --allow-build=koffi --allow-build=protobufjs \
+  --allow-build=@google/genai --allow-build=@deepseek-ai/dsh-subprocess-local \
+  @deepseek-ai/dsh
+
+dsh web
+----

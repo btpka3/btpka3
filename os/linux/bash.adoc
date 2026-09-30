@@ -761,3 +761,32 @@ date -d "5 minutes ago" +"%Y-%m-%d %H:%M:%S"
 # 输出5分钟中前的时间： unix 时间戳（秒）
 date -d "5 minutes ago" +%s
 ----
+
+
+== type
+[source,shell]
+----
+# command 是 bash/zsh 内置命令，
+# 作用是跳过同名 shell 函数，直接按 PATH 查找可执行文件。可以在当前环境直接验证
+command claude
+
+
+# 看 claude 是什么
+type -a claude
+claude is /opt/cloudcli/node/bin/claude
+claude is /usr/local/bin/claude
+
+
+# bash
+type cmd            # 显示 cmd 的"类型"和定义（如 shell 函数会展开完整内容）
+type -a cmd         # 显示所有匹配项（按优先级排序），不只看第一个
+type -P cmd         # 强制按 PATH 搜索，只返回磁盘上的文件路径（跳过函数/别名/内置）
+type -t cmd         # 只输出类型标签：file / function / alias / builtin / keyword
+
+# zsh
+whence -p cmd
+whence -a cmd
+type -p   cmd
+type -a  cmd
+
+----

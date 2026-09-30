@@ -1,0 +1,85 @@
+* link:https://github.com/Farama-Foundation/Gymnasium[Gymnasium]
+* link:https://gymnasium.farama.org/[Gymnasium Documentation]
+
+Gymnasium（前身为 OpenAI Gym，由 Farama Foundation 维护）是强化学习（RL）领域事实上的单智能体环境标准 API。
+
+如果寻找与 Gymnasium 类似、替代或互补的开源框架，可以根据不同的应用场景（如大规模 GPU 并行加速、多智能体、具身智能/机器人、特定游戏等）将其划分为以下几类主流产品：
+
+== 竞品
+
+
+=== 一、 高性能 / GPU 向量化物理仿真环境（当前主流趋势）
+随着大模型与具身智能的发展，传统基于 CPU 的单步模拟（Step-by-step）逐渐被 GPU/JAX 原生的大规模并行仿真 取代：
+
+* NVIDIA Isaac Lab（基于 Isaac Sim / Omniverse）
+
+** 特点：NVIDIA 官方推出（替代早期的 Isaac Gym Preview），基于 USD 和 Omniverse。支持在单张 GPU 上并行运行数万个刚体/柔体机器人仿真。
+** 适用：四足狗、双足人形机器人、机械臂抓取、复杂传感器（LiDAR/深度相机）的高保真度强化学习。
+** 与 Gym 关系：提供了符合 Gymnasium 规范的 API 封装。
+
+* Brax（Google）
+
+** 特点：基于 JAX 开发的高性能物理引擎。仿真和 RL 算法完全运行在 GPU/TPU 上，消除了 CPU 与 GPU 之间的数据传输瓶颈，训练速度可提升数十至数百倍。
+** 适用：算法原型快速验证、连续控制任务（类似 Gym 中的 MuJoCo/Ant/Humanoid）。
+
+* MuJoCo MJX（Google DeepMind）
+
+** 特点：MuJoCo 的 JAX 原生实现。保留了 MuJoCo 极高的物理仿真精度，同时具备 JAX 的 XLA 编译加速和大规模硬件并行能力。
+** 适用：高精度机器人控制算法研究、大规模并行策略搜索。
+
+* EnvPool
+
+** 特点：基于 C++ 实现的高性能向量化环境管理器。兼容 Gymnasium API，但吞吐量远超 Python 原生子进程向量化（gymnasium.vector.AsyncVectorEnv）。
+** 适用：追求吞吐量但仍需使用传统 CPU 环境（如 Atari、Classic Control）的场景。
+
+=== 二、 多智能体强化学习（MARL）环境
+Gymnasium 核心设计面向单智能体。对于多智能体交互协作或对抗场景：
+
+* PettingZoo（Farama Foundation）
+
+** 定位：Gymnasium 的官方多智能体兄弟项目（“Gym for Multi-Agent”）。
+** 特点：提供了 AEC（Agent Environment Cycle）和 Parallel 两种交互 API，支持从合作、竞争到混合博弈的各种场景。
+** 内置环境：Atari 多人版、经典棋牌（Chess、Go）、粒子对抗等。
+
+* VMAS（Vectorized Multi-Agent Simulator）
+
+** 特点：基于 PyTorch 的向量化多智能体仿真平台，支持 2D 物理刚体碰撞和大规模 GPU 并行渲染/步进。
+** 适用：无人机编队、多机器人协作搬运等任务的高速算法验证。
+
+* SMAC / SMACv2（StarCraft Multi-Agent Challenge）
+
+** 特点：基于《星际争霸 II》（StarCraft II）的多智能体基准环境，是 MARL 领域（如 QMIX、MAPPO）被引用最多的基准之一。
+
+=== 三、 具身智能与专用机器人仿真平台
+* ManiSkill / SAPIEN
+
+** 特点：专为**机械臂操作（Manipulation）**设计的可微分/GPU 仿真环境，包含丰富的铰接物体（如开关抽屉、旋转把手）和真实点云/RGB 渲染。
+** 与 Gym 关系：原生兼容 Gymnasium 规范。
+
+* Meta Habitat（Habitat-Sim / Habitat-Lab）
+
+** 特点：专注于室内 3D 具身导航与交互（Embodied AI），基于真实 3D 扫描数据集（Matterport3D 等），渲染速度极快（数千 FPS）。
+** 适用：家庭服务机器人、视觉语言导航（VLN）、主动定位建图。
+
+* CARLA
+
+** 特点：专用于自动驾驶研究的高保真开源模拟器，支持复杂的城市环境、天气变化、传感器套件（相机、LiDAR、RADAR、GNSS）。
+
+=== 四、 复杂任务与开放世界沙盒环境
+* MineDojo / Crafter
+
+** MineDojo：基于《Minecraft（我的世界）》构建的通用 AI 开放环境，提供数千项开放任务，常用于研究多模态大模型 + 强化学习智能体（如 Voyager）。
+** Crafter：轻量级 2D 生存沙盒，保留了类似 Minecraft 的资源收集、工具制作和生存机制，专门用于测试 RL 智能体的探索与长期规划能力。
+
+* ViZDoom
+
+** 特点：基于经典第一人称射击游戏《DOOM》的原生视觉强化学习平台，研究直接从原始像素（Visual RL）进行决策的高性能基准。
+
+===  五、 环境抽象层与统一封装（Meta-Frameworks）
+如果希望一个 API 同时对接 Gymnasium、Brax、Isaac Lab、DM Control 等多种后端：
+
+* TorchRL（PyTorch 官方）：
+** 不仅是算法库，还提供了 EnvBase 抽象层，可以无缝把 Gymnasium、DeepMind Control Suite、Brax、PettingZoo 等包装为统一的 PyTorch Tensor/TensorDict 格式，支持批处理和异步采集。
+
+* Shimmy（Farama Foundation）：
+**  Farama 官方推出的转换层，用于将 DM Control、OpenSpiel、DeepMind Lab 等非 Gymnasium 环境一键转换为标准的 Gymnasium / PettingZoo 接口。

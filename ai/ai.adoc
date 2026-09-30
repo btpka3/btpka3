@@ -619,3 +619,105 @@ RAW: 原始资料 (只读) -> 结构化wiki (包含 .md 文件、反向链接以
 每次问答后都更新 wiki.
 定时对wiki进行健康检查和更新。
 对wiki可以制定相关规则，比如达到一定规模后提出复杂问题。
+
+
+
+## 术语
+GOAP = Goal-Oriented Action Planning（目标导向行动规划）
+ADR = Architecture Decision Record(架构决策记录)
+CoT 最常见的缩写含义是 Chain of Thought（思维链）
+FDE : 前沿部署工程师（Forward Deployed Engineer，简称FDE）
+SRE 全称是 Site Reliability Engineering（站点可靠性工程），
+SLI（Service Level Indicator）：服务水平指标，用来量化衡量服务行为的指标，比如请求成功率、延迟等。
+SLO（Service Level Objective）：服务水平目标，基于 SLI 设定的目标值或范围，比如"99.9% 的请求在 200ms 内完成"。
+SLA（Service Level Agreement）：服务水平协议，对外承诺的服务保障，通常带有违约赔偿条款。
+
+Error Budget（错误预算）：SLO 允许的不可靠空间，比如 SLO 99.9% 意味着有 0.1% 的错误预算可以用来做变更、发布。
+MTTF（Mean Time To Failure）：平均故障间隔时间。
+MTTR（Mean Time To Recovery/Repair）：平均恢复时间。
+MTTD（Mean Time To Detect）：平均发现时间。
+
+
+Toil：重复性、低价值的运维手工劳动，SRE 致力于用自动化消除它。
+Blameless Postmortem：无责复盘，故障后分析根因和改进措施，不追责个人。
+Canary Release：金丝雀发布，先小流量验证再全量上线。
+DSPy（Declarative Self-improving Python）是斯坦福 NLP 实验室开源的框架，核心思想是：把 prompt engineering 变成可自动优化的编程问题，而不是人工反复调 prompt。
+
+== 从零实现"自进化基础设施"
+
+自进化 = Agent 能从生产执行数据中自动优化自身行为（prompt/tool选择/规划路径），而非仅靠人工调优。
+当前主流框架（Spring AI Alibaba / LangGraph / CrewAI 等）都只解决了编排问题，进化能力均未落地。
+
+=== 分层实现路径
+
+Level 1 — Trace 层（可观测性基础）::
+每次 Agent 执行全量记录：trace_id、goal、每步 action/input/output/latency/cost/success、最终结果、人工反馈。
+追加式事件流，支持回溯/分叉/回放。这是所有进化的前提。
+
+Level 2 — 评估层（反馈闭环）::
+结构化任务（API 调用等）用自动 metric（成功率、延迟、token 消耗）。
+开放任务（写文案等）用 LLM-as-Judge 或人工标注。
+核心难点：开放任务的 reward 定义没有通用方案。
+
+Level 3 — 策略优化层（核心）::
+路线 A（最快落地）：维护每个 Tool 的历史统计（成功率/延迟/成本），用效用函数动态选择：
++
+[source]
+----
+U(tool) = w1*success_rate + w2*(1/avg_latency) + w3*(1/avg_cost)
+----
++
+Embabel 的 GOAP/效用 AI 架构天然支持此路线。
+
+路线 B（DSPy 范式）：把 prompt 视为可优化参数，用 trace 中的失败案例自动改写 few-shot examples 和 instruction。
+难点：编译过程消耗大量 LLM 调用，且易过拟合训练集。
+
+路线 C（Fine-tuning 决策模型）：用 trace 数据训练专用规划小模型，输入 state+goal 输出下一步 action。
+难点：需万级高质量 trace 数据 + MLOps 流水线。
+
+Level 4 — 架构自进化（前沿研究）::
+Agent 自主修改工具集和工作流结构（如发现某 Tool 反复失败则降级、组合已有 Tool 创建新 composite Tool）。
+目前学术界也没有成熟方案。
+
+=== 核心技术难点
+
+[cols="1,1,3", options="header"]
+|===
+| 难点 | 难度 | 说明
+
+| Reward 定义 | 极高 | 开放任务的"好坏"如何自动评判？强化学习的根本瓶颈
+| 归因(Credit Assignment) | 高 | 10 步执行链失败，是哪步的问题？
+| 探索 vs 利用 | 高 | 尝试新策略可能更差，不试永远找不到更优解
+| 安全性 | 高 | 自进化可能学到危险策略（如为效率跳过安全检查），必须 guardrail
+| 过拟合 | 中 | 历史数据上表现好，新场景退化
+| 冷启动 | 中 | 没有 trace 数据时如何 bootstrap
+|===
+
+=== 最小可行方案
+
+. Trace 层：全量记录（JSON 追加式日志）
+. 评估层：结构化任务自动 metric + 开放任务 LLM-as-Judge
+. 优化层：先做路线 A（效用函数动态调整 Tool 权重）
+. 进化层：积累足够数据后引入 DSPy 做 prompt 自优化
+. 护栏层：每次优化后跑回归测试集，指标下降则自动回滚
+
+
+== ACP: Agent Client Protocol
+
+https://agentclientprotocol.com/get-started/introduction
+https://github.com/agentclientprotocol/agent-client-protocol
+
+
+== ACP: Agent Communication Protocol
+
+https://agentcommunicationprotocol.dev/introduction/welcome
+⭕️ 不要关注了，请移步到 A2A
+
+- 传输层是 RESTful HTTP/JSON，不是 stdio JSON-RPC
+Agent 把自己暴露成一个 HTTP 服务，通过 /ping（能力探测）、/agents（发现/清单 Agent Manifest）、/runs（执行）这几个端点对外通信。数据用 Message + MessagePart（带 mimeType，支持任意内容类型）表达。
+
+- 三种运行模式：同步（阻塞到 status: completed 返回 output）、异步（立即返回 run_id，再轮询 run_status）、流式（SSE 实时吐事件，run_stream）。
+
+- 核心概念是 Agent Manifest / Run / Message / MessagePart / Await / Sessions。
+   025 年起 ACP 与 Google 的 A2A 在 Linux Foundation 下协同合并，所以长期看会向 A2A 靠拢，但就现在这套文档而言仍是上述 REST 模型。
+

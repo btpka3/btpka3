@@ -1,0 +1,99 @@
+https://help.aliyun.com/zh/cli/
+
+
+== 认证配置
+[source,sh]
+----
+brew install aliyun-cli
+which aliyun
+
+aliyun plugin install --names aliyun-cli-sls
+aliyun sls version
+
+cat ~/.aliyun/config.json
+aliyun configure list
+
+# 建议默认 是 default ，且 不要配置有效的ak,sk
+aliyun configure switch --profile default
+
+# 禁止使用 ~/.aliyun/config.json
+echo '{}' > ~/.aliyun/config-empty.json
+aliyun configure list --config-path ~/.aliyun/config-empty.json
+
+
+aliyun configure set \
+  --profile aigc_yun_cn_bj_sls \
+  --mode AK \
+  --access-key-id xxx \
+  --access-key-secret xxx \
+  --region cn-beijing \
+  --language zh
+
+aliyun configure set \
+  --profile aigc_yun_cn_bj_sls \
+  --mode AK \
+  --access-key-id xxx \
+  --access-key-secret xxx \
+  --region cn-beijing \
+  --language zh
+----
+
+
+=== 直接使用AK/SK完成相关命令
+
+[source,shell]
+----
+ALIBABA_CLOUD_ACCESS_KEY_ID="xxx"
+ALIBABA_CLOUD_ACCESS_KEY_SECRET="xxx"
+
+aliyun cms2 --version
+aliyun cms2 workspace list
+----
+
+=== Sts完成相关命令
+
+[source,shell]
+----
+# ===== Step 1: AssumeRole 获取临时凭证 =====
+AK="xxx"
+SK="xxx"
+ROLE_ARN="acs:ram::1968347570435952:role/readonlystsurl"
+
+echo ">>> Step 1: AssumeRole..."
+ROLE_OUTPUT=$(aliyun sts AssumeRole \
+  --RoleArn "${ROLE_ARN}" \
+  --RoleSessionName "cloud-monitor-session" \
+  --DurationSeconds 3600 \
+  --access-key-id "${AK}" \
+  --access-key-secret "${SK}" 2>&1)
+
+ALIBABA_CLOUD_ACCESS_KEY_ID=$(echo "${ROLE_OUTPUT}" | jq -r '.Credentials.AccessKeyId')
+ALIBABA_CLOUD_ACCESS_KEY_SECRET=$(echo "${ROLE_OUTPUT}" | jq -r '.Credentials.AccessKeySecret')
+ALIBABA_CLOUD_SECURITY_TOKEN=$(echo "${ROLE_OUTPUT}" | jq -r '.Credentials.SecurityToken')
+
+if [ -z "${ALIBABA_CLOUD_ACCESS_KEY_ID}" ] || [ "${ALIBABA_CLOUD_ACCESS_KEY_ID}" = "null" ]; then
+  echo "   AssumeRole FAILED: ${ROLE_OUTPUT}"
+  exit 1
+fi
+echo "   TempAK: ${ALIBABA_CLOUD_ACCESS_KEY_ID:0:12}..."
+echo "   Token:  ${ALIBABA_CLOUD_SECURITY_TOKEN:0:20}..."
+
+# ===== Step 2: 用默认的 STS 环境变量完成相关命令
+aliyun cms2 workspace list  -o json |jq
+----
+
+=== STS URL
+
+
+
+=== 云监控2.0
+
+[source,sh]
+----
+
+aliyun cms2 workspace create --help
+aliyun cms2 workspace create --workspace cms-ai562 \
+    --profile cms-xxx \
+    --body '{"slsProject":"cms-xxx-sls","displayName":"cms-xxx-sls"}'
+
+----

@@ -386,3 +386,6 @@ Istio使用这些服务来为部署在其上的微服务提供智能路由、负
 通过这些xDS API，Istio可以动态地管理和调整服务网格内服务之间的通信方式，提高系统的灵活性和可维护性。
 
 
+
+== Agent 注册中心
+https://nacos.io/docs/v3.1/manual/user/ai/agent-registry/#_top

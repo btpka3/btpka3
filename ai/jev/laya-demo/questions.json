@@ -1,0 +1,24 @@
+{
+  "state_key": "request",
+  "questions": {
+    "dept": {
+      "type": "choice",
+      "instructions": "该由哪个部门处理 `request`？",
+      "criteria": {
+        "billing": "账单、重复扣款、退款、发票",
+        "logistics": "发货、物流、到货时间、尺码退换",
+        "tech": "故障、报错、下单失败、集成问题",
+        "other": "以上都不匹配"
+      }
+    },
+    "urgent": {
+      "type": "noul",
+      "instructions": "`request` 是否需要紧急人工介入？"
+    },
+    "angry": {
+      "type": "score",
+      "instructions": "`request` 的客户有多不满？",
+      "criteria": ["calm", "annoyed", "furious"]
+    }
+  }
+}

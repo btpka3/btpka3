@@ -7,7 +7,7 @@
 
 [source,shell]
 ----
-curl -fsSL https://github.com/jqlang/jq/releases/download/jq-1.7/jq-linux-amd64 -o /tmp/jq-linux-amd64
+curl -fsSL https://github.com/jqlang/jq/releases/download/jq-1.8.1/jq-linux-amd64 -o /tmp/jq-linux-amd64
 docker run --rm -it -v /tmp/jq-linux-amd64:/jq-linux-amd64  docker.io/library/alpine:3.18 sh -l
 
 # 输入文件：多行，一行一个JSON，且有String类型的字段 data

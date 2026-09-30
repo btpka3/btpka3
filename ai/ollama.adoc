@@ -3,6 +3,9 @@
 * link:https://github.com/ollama/ollama/blob/main/docs/modelfile.md[Ollama Model File]
 
 
+Ollama 是 大模型的“Docker”，是一个专注于在本地（个人电脑或边缘服务器）极简部署和运行开源大语言模型（LLM）的轻量级运行时工具。
+主要目标： 在个人电脑/本地服务器上“一键运行”量化大模型
+
 ## install
 [source,shell]
 ----
