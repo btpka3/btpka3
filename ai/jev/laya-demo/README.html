@@ -1,0 +1,3091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor 2.0.26">
+<title>在本机用 CPU / GPU 跑 Laya（开源 Jev 同类 System One 决策模型）</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Open+Sans:300,300italic,400,400italic,600,600italic%7CNoto+Serif:400,400italic,700,700italic%7CDroid+Sans+Mono:400,700">
+<style>
+/*! Asciidoctor default stylesheet | MIT License | https://asciidoctor.org */
+/* Uncomment the following line when using as a custom stylesheet */
+/* @import "https://fonts.googleapis.com/css?family=Open+Sans:300,300italic,400,400italic,600,600italic%7CNoto+Serif:400,400italic,700,700italic%7CDroid+Sans+Mono:400,700"; */
+html{font-family:sans-serif;-webkit-text-size-adjust:100%}
+a{background:none}
+a:focus{outline:thin dotted}
+a:active,a:hover{outline:0}
+h1{font-size:2em;margin:.67em 0}
+b,strong{font-weight:bold}
+abbr{font-size:.9em}
+abbr[title]{cursor:help;border-bottom:1px dotted #dddddf;text-decoration:none}
+dfn{font-style:italic}
+hr{height:0}
+mark{background:#ff0;color:#000}
+code,kbd,pre,samp{font-family:monospace;font-size:1em}
+pre{white-space:pre-wrap}
+q{quotes:"\201C" "\201D" "\2018" "\2019"}
+small{font-size:80%}
+sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}
+sup{top:-.5em}
+sub{bottom:-.25em}
+img{border:0}
+svg:not(:root){overflow:hidden}
+figure{margin:0}
+audio,video{display:inline-block}
+audio:not([controls]){display:none;height:0}
+fieldset{border:1px solid silver;margin:0 2px;padding:.35em .625em .75em}
+legend{border:0;padding:0}
+button,input,select,textarea{font-family:inherit;font-size:100%;margin:0}
+button,input{line-height:normal}
+button,select{text-transform:none}
+button,html input[type=button],input[type=reset],input[type=submit]{-webkit-appearance:button;cursor:pointer}
+button[disabled],html input[disabled]{cursor:default}
+input[type=checkbox],input[type=radio]{padding:0}
+button::-moz-focus-inner,input::-moz-focus-inner{border:0;padding:0}
+textarea{overflow:auto;vertical-align:top}
+table{border-collapse:collapse;border-spacing:0}
+*,::before,::after{box-sizing:border-box}
+html,body{font-size:100%}
+body{background:#fff;color:rgba(0,0,0,.8);padding:0;margin:0;font-family:"Noto Serif","DejaVu Serif",serif;line-height:1;position:relative;cursor:auto;-moz-tab-size:4;-o-tab-size:4;tab-size:4;word-wrap:anywhere;-moz-osx-font-smoothing:grayscale;-webkit-font-smoothing:antialiased}
+a:hover{cursor:pointer}
+img,object,embed{max-width:100%;height:auto}
+object,embed{height:100%}
+img{-ms-interpolation-mode:bicubic}
+.left{float:left!important}
+.right{float:right!important}
+.text-left{text-align:left!important}
+.text-right{text-align:right!important}
+.text-center{text-align:center!important}
+.text-justify{text-align:justify!important}
+.hide{display:none}
+img,object,svg{display:inline-block;vertical-align:middle}
+textarea{height:auto;min-height:50px}
+select{width:100%}
+.subheader,.admonitionblock td.content>.title,.audioblock>.title,.exampleblock>.title,.imageblock>.title,.listingblock>.title,.literalblock>.title,.stemblock>.title,.openblock>.title,.paragraph>.title,.quoteblock>.title,table.tableblock>.title,.verseblock>.title,.videoblock>.title,.dlist>.title,.olist>.title,.ulist>.title,.qlist>.title,.hdlist>.title{line-height:1.45;color:#7a2518;font-weight:400;margin-top:0;margin-bottom:.25em}
+div,dl,dt,dd,ul,ol,li,h1,h2,h3,#toctitle,.sidebarblock>.content>.title,h4,h5,h6,pre,form,p,blockquote,th,td{margin:0;padding:0}
+a{color:#2156a5;text-decoration:underline;line-height:inherit}
+a:hover,a:focus{color:#1d4b8f}
+a img{border:0}
+p{line-height:1.6;margin-bottom:1.25em;text-rendering:optimizeLegibility}
+p aside{font-size:.875em;line-height:1.35;font-style:italic}
+h1,h2,h3,#toctitle,.sidebarblock>.content>.title,h4,h5,h6{font-family:"Open Sans","DejaVu Sans",sans-serif;font-weight:300;font-style:normal;color:#ba3925;text-rendering:optimizeLegibility;margin-top:1em;margin-bottom:.5em;line-height:1.0125em}
+h1 small,h2 small,h3 small,#toctitle small,.sidebarblock>.content>.title small,h4 small,h5 small,h6 small{font-size:60%;color:#e99b8f;line-height:0}
+h1{font-size:2.125em}
+h2{font-size:1.6875em}
+h3,#toctitle,.sidebarblock>.content>.title{font-size:1.375em}
+h4,h5{font-size:1.125em}
+h6{font-size:1em}
+hr{border:solid #dddddf;border-width:1px 0 0;clear:both;margin:1.25em 0 1.1875em}
+em,i{font-style:italic;line-height:inherit}
+strong,b{font-weight:bold;line-height:inherit}
+small{font-size:60%;line-height:inherit}
+code{font-family:"Droid Sans Mono","DejaVu Sans Mono",monospace;font-weight:400;color:rgba(0,0,0,.9)}
+ul,ol,dl{line-height:1.6;margin-bottom:1.25em;list-style-position:outside;font-family:inherit}
+ul,ol{margin-left:1.5em}
+ul li ul,ul li ol{margin-left:1.25em;margin-bottom:0}
+ul.circle{list-style-type:circle}
+ul.disc{list-style-type:disc}
+ul.square{list-style-type:square}
+ul.circle ul:not([class]),ul.disc ul:not([class]),ul.square ul:not([class]){list-style:inherit}
+ol li ul,ol li ol{margin-left:1.25em;margin-bottom:0}
+dl dt{margin-bottom:.3125em;font-weight:bold}
+dl dd{margin-bottom:1.25em}
+blockquote{margin:0 0 1.25em;padding:.5625em 1.25em 0 1.1875em;border-left:1px solid #ddd}
+blockquote,blockquote p{line-height:1.6;color:rgba(0,0,0,.85)}
+@media screen and (min-width:768px){h1,h2,h3,#toctitle,.sidebarblock>.content>.title,h4,h5,h6{line-height:1.2}
+h1{font-size:2.75em}
+h2{font-size:2.3125em}
+h3,#toctitle,.sidebarblock>.content>.title{font-size:1.6875em}
+h4{font-size:1.4375em}}
+table{background:#fff;margin-bottom:1.25em;border:1px solid #dedede;word-wrap:normal}
+table thead,table tfoot{background:#f7f8f7}
+table thead tr th,table thead tr td,table tfoot tr th,table tfoot tr td{padding:.5em .625em .625em;font-size:inherit;color:rgba(0,0,0,.8);text-align:left}
+table tr th,table tr td{padding:.5625em .625em;font-size:inherit;color:rgba(0,0,0,.8)}
+table tr.even,table tr.alt{background:#f8f8f7}
+table thead tr th,table tfoot tr th,table tbody tr td,table tr td,table tfoot tr td{line-height:1.6}
+h1,h2,h3,#toctitle,.sidebarblock>.content>.title,h4,h5,h6{line-height:1.2;word-spacing:-.05em}
+h1 strong,h2 strong,h3 strong,#toctitle strong,.sidebarblock>.content>.title strong,h4 strong,h5 strong,h6 strong{font-weight:400}
+.center{margin-left:auto;margin-right:auto}
+.stretch{width:100%}
+.clearfix::before,.clearfix::after,.float-group::before,.float-group::after{content:" ";display:table}
+.clearfix::after,.float-group::after{clear:both}
+:not(pre).nobreak{word-wrap:normal}
+:not(pre).nowrap{white-space:nowrap}
+:not(pre).pre-wrap{white-space:pre-wrap}
+:not(pre):not([class^=L])>code{font-size:.9375em;font-style:normal!important;letter-spacing:0;padding:.1em .5ex;word-spacing:-.15em;background:#f7f7f8;border-radius:4px;line-height:1.45;text-rendering:optimizeSpeed}
+pre{color:rgba(0,0,0,.9);font-family:"Droid Sans Mono","DejaVu Sans Mono",monospace;line-height:1.45;text-rendering:optimizeSpeed}
+pre code,pre pre{color:inherit;font-size:inherit;line-height:inherit}
+pre.nowrap,pre.nowrap pre{white-space:pre;word-wrap:normal}
+em em{font-style:normal}
+strong strong{font-weight:400}
+.keyseq{color:rgba(51,51,51,.8)}
+kbd{font-family:"Droid Sans Mono","DejaVu Sans Mono",monospace;display:inline-block;color:rgba(0,0,0,.8);font-size:.65em;line-height:1.45;background:#f7f7f7;border:1px solid #ccc;border-radius:3px;box-shadow:0 1px 0 rgba(0,0,0,.2),inset 0 0 0 .1em #fff;margin:0 .15em;padding:.2em .5em;vertical-align:middle;position:relative;top:-.1em;white-space:nowrap}
+.keyseq kbd:first-child{margin-left:0}
+.keyseq kbd:last-child{margin-right:0}
+.menuseq,.menuref{color:#000}
+.menuseq b:not(.caret),.menuref{font-weight:inherit}
+.menuseq{word-spacing:-.02em}
+.menuseq b.caret{font-size:1.25em;line-height:.8}
+.menuseq i.caret{font-weight:bold;text-align:center;width:.45em}
+b.button::before,b.button::after{position:relative;top:-1px;font-weight:400}
+b.button::before{content:"[";padding:0 3px 0 2px}
+b.button::after{content:"]";padding:0 2px 0 3px}
+p a>code:hover{color:rgba(0,0,0,.9)}
+#header,#content,#footnotes,#footer{width:100%;margin:0 auto;max-width:62.5em;*zoom:1;position:relative;padding-left:.9375em;padding-right:.9375em}
+#header::before,#header::after,#content::before,#content::after,#footnotes::before,#footnotes::after,#footer::before,#footer::after{content:" ";display:table}
+#header::after,#content::after,#footnotes::after,#footer::after{clear:both}
+#content{margin-top:1.25em}
+#content::before{content:none}
+#header>h1:first-child{color:rgba(0,0,0,.85);margin-top:2.25rem;margin-bottom:0}
+#header>h1:first-child+#toc{margin-top:8px;border-top:1px solid #dddddf}
+#header>h1:only-child{border-bottom:1px solid #dddddf;padding-bottom:8px}
+#header .details{border-bottom:1px solid #dddddf;line-height:1.45;padding-top:.25em;padding-bottom:.25em;padding-left:.25em;color:rgba(0,0,0,.6);display:flex;flex-flow:row wrap}
+#header .details span:first-child{margin-left:-.125em}
+#header .details span.email a{color:rgba(0,0,0,.85)}
+#header .details br{display:none}
+#header .details br+span::before{content:"\00a0\2013\00a0"}
+#header .details br+span.author::before{content:"\00a0\22c5\00a0";color:rgba(0,0,0,.85)}
+#header .details br+span#revremark::before{content:"\00a0|\00a0"}
+#header #revnumber{text-transform:capitalize}
+#header #revnumber::after{content:"\00a0"}
+#content>h1:first-child:not([class]){color:rgba(0,0,0,.85);border-bottom:1px solid #dddddf;padding-bottom:8px;margin-top:0;padding-top:1rem;margin-bottom:1.25rem}
+#toc{border-bottom:1px solid #e7e7e9;padding-bottom:.5em}
+#toc>ul{margin-left:.125em}
+#toc ul.sectlevel0>li>a{font-style:italic}
+#toc ul.sectlevel0 ul.sectlevel1{margin:.5em 0}
+#toc ul{font-family:"Open Sans","DejaVu Sans",sans-serif;list-style-type:none}
+#toc li{line-height:1.3334;margin-top:.3334em}
+#toc a{text-decoration:none}
+#toc a:active{text-decoration:underline}
+#toctitle{color:#7a2518;font-size:1.2em}
+@media screen and (min-width:768px){#toctitle{font-size:1.375em}
+body.toc2{padding-left:15em;padding-right:0}
+body.toc2 #header>h1:nth-last-child(2){border-bottom:1px solid #dddddf;padding-bottom:8px}
+#toc.toc2{margin-top:0!important;background:#f8f8f7;position:fixed;width:15em;left:0;top:0;border-right:1px solid #e7e7e9;border-top-width:0!important;border-bottom-width:0!important;z-index:1000;padding:1.25em 1em;height:100%;overflow:auto}
+#toc.toc2 #toctitle{margin-top:0;margin-bottom:.8rem;font-size:1.2em}
+#toc.toc2>ul{font-size:.9em;margin-bottom:0}
+#toc.toc2 ul ul{margin-left:0;padding-left:1em}
+#toc.toc2 ul.sectlevel0 ul.sectlevel1{padding-left:0;margin-top:.5em;margin-bottom:.5em}
+body.toc2.toc-right{padding-left:0;padding-right:15em}
+body.toc2.toc-right #toc.toc2{border-right-width:0;border-left:1px solid #e7e7e9;left:auto;right:0}}
+@media screen and (min-width:1280px){body.toc2{padding-left:20em;padding-right:0}
+#toc.toc2{width:20em}
+#toc.toc2 #toctitle{font-size:1.375em}
+#toc.toc2>ul{font-size:.95em}
+#toc.toc2 ul ul{padding-left:1.25em}
+body.toc2.toc-right{padding-left:0;padding-right:20em}}
+#content #toc{border:1px solid #e0e0dc;margin-bottom:1.25em;padding:1.25em;background:#f8f8f7;border-radius:4px}
+#content #toc>:first-child{margin-top:0}
+#content #toc>:last-child{margin-bottom:0}
+#footer{max-width:none;background:rgba(0,0,0,.8);padding:1.25em}
+#footer-text{color:hsla(0,0%,100%,.8);line-height:1.44}
+#content{margin-bottom:.625em}
+.sect1{padding-bottom:.625em}
+@media screen and (min-width:768px){#content{margin-bottom:1.25em}
+.sect1{padding-bottom:1.25em}}
+.sect1:last-child{padding-bottom:0}
+.sect1+.sect1{border-top:1px solid #e7e7e9}
+#content h1>a.anchor,h2>a.anchor,h3>a.anchor,#toctitle>a.anchor,.sidebarblock>.content>.title>a.anchor,h4>a.anchor,h5>a.anchor,h6>a.anchor{position:absolute;z-index:1001;width:1.5ex;margin-left:-1.5ex;display:block;text-decoration:none!important;visibility:hidden;text-align:center;font-weight:400}
+#content h1>a.anchor::before,h2>a.anchor::before,h3>a.anchor::before,#toctitle>a.anchor::before,.sidebarblock>.content>.title>a.anchor::before,h4>a.anchor::before,h5>a.anchor::before,h6>a.anchor::before{content:"\00A7";font-size:.85em;display:block;padding-top:.1em}
+#content h1:hover>a.anchor,#content h1>a.anchor:hover,h2:hover>a.anchor,h2>a.anchor:hover,h3:hover>a.anchor,#toctitle:hover>a.anchor,.sidebarblock>.content>.title:hover>a.anchor,h3>a.anchor:hover,#toctitle>a.anchor:hover,.sidebarblock>.content>.title>a.anchor:hover,h4:hover>a.anchor,h4>a.anchor:hover,h5:hover>a.anchor,h5>a.anchor:hover,h6:hover>a.anchor,h6>a.anchor:hover{visibility:visible}
+#content h1>a.link,h2>a.link,h3>a.link,#toctitle>a.link,.sidebarblock>.content>.title>a.link,h4>a.link,h5>a.link,h6>a.link{color:#ba3925;text-decoration:none}
+#content h1>a.link:hover,h2>a.link:hover,h3>a.link:hover,#toctitle>a.link:hover,.sidebarblock>.content>.title>a.link:hover,h4>a.link:hover,h5>a.link:hover,h6>a.link:hover{color:#a53221}
+details,.audioblock,.imageblock,.literalblock,.listingblock,.stemblock,.videoblock{margin-bottom:1.25em}
+details{margin-left:1.25rem}
+details>summary{cursor:pointer;display:block;position:relative;line-height:1.6;margin-bottom:.625rem;outline:none;-webkit-tap-highlight-color:transparent}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"";border:solid transparent;border-left:solid;border-width:.3em 0 .3em .5em;position:absolute;top:.5em;left:-1.25rem;transform:translateX(15%)}
+details[open]>summary::before{border:solid transparent;border-top:solid;border-width:.5em .3em 0;transform:translateY(15%)}
+details>summary::after{content:"";width:1.25rem;height:1em;position:absolute;top:.3em;left:-1.25rem}
+.admonitionblock td.content>.title,.audioblock>.title,.exampleblock>.title,.imageblock>.title,.listingblock>.title,.literalblock>.title,.stemblock>.title,.openblock>.title,.paragraph>.title,.quoteblock>.title,table.tableblock>.title,.verseblock>.title,.videoblock>.title,.dlist>.title,.olist>.title,.ulist>.title,.qlist>.title,.hdlist>.title{text-rendering:optimizeLegibility;text-align:left;font-family:"Noto Serif","DejaVu Serif",serif;font-size:1rem;font-style:italic}
+table.tableblock.fit-content>caption.title{white-space:nowrap;width:0}
+.paragraph.lead>p,#preamble>.sectionbody>[class=paragraph]:first-of-type p{font-size:1.21875em;line-height:1.6;color:rgba(0,0,0,.85)}
+.admonitionblock>table{border-collapse:separate;border:0;background:none;width:100%}
+.admonitionblock>table td.icon{text-align:center;width:80px}
+.admonitionblock>table td.icon img{max-width:none}
+.admonitionblock>table td.icon .title{font-weight:bold;font-family:"Open Sans","DejaVu Sans",sans-serif;text-transform:uppercase}
+.admonitionblock>table td.content{padding-left:1.125em;padding-right:1.25em;border-left:1px solid #dddddf;color:rgba(0,0,0,.6);word-wrap:anywhere}
+.admonitionblock>table td.content>:last-child>:last-child{margin-bottom:0}
+.exampleblock>.content{border:1px solid #e6e6e6;margin-bottom:1.25em;padding:1.25em;background:#fff;border-radius:4px}
+.sidebarblock{border:1px solid #dbdbd6;margin-bottom:1.25em;padding:1.25em;background:#f3f3f2;border-radius:4px}
+.sidebarblock>.content>.title{color:#7a2518;margin-top:0;text-align:center}
+.exampleblock>.content>:first-child,.sidebarblock>.content>:first-child{margin-top:0}
+.exampleblock>.content>:last-child,.exampleblock>.content>:last-child>:last-child,.exampleblock>.content .olist>ol>li:last-child>:last-child,.exampleblock>.content .ulist>ul>li:last-child>:last-child,.exampleblock>.content .qlist>ol>li:last-child>:last-child,.sidebarblock>.content>:last-child,.sidebarblock>.content>:last-child>:last-child,.sidebarblock>.content .olist>ol>li:last-child>:last-child,.sidebarblock>.content .ulist>ul>li:last-child>:last-child,.sidebarblock>.content .qlist>ol>li:last-child>:last-child{margin-bottom:0}
+.literalblock pre,.listingblock>.content>pre{border-radius:4px;overflow-x:auto;padding:1em;font-size:.8125em}
+@media screen and (min-width:768px){.literalblock pre,.listingblock>.content>pre{font-size:.90625em}}
+@media screen and (min-width:1280px){.literalblock pre,.listingblock>.content>pre{font-size:1em}}
+.literalblock pre,.listingblock>.content>pre:not(.highlight),.listingblock>.content>pre[class=highlight],.listingblock>.content>pre[class^="highlight "]{background:#f7f7f8}
+.literalblock.output pre{color:#f7f7f8;background:rgba(0,0,0,.9)}
+.listingblock>.content{position:relative}
+.listingblock pre>code{display:block}
+.listingblock code[data-lang]::before{display:none;content:attr(data-lang);position:absolute;font-size:.75em;top:.425rem;right:.5rem;line-height:1;text-transform:uppercase;color:inherit;opacity:.5}
+.listingblock:hover code[data-lang]::before{display:block}
+.listingblock.terminal pre .command::before{content:attr(data-prompt);padding-right:.5em;color:inherit;opacity:.5}
+.listingblock.terminal pre .command:not([data-prompt])::before{content:"$"}
+.listingblock pre.highlightjs{padding:0}
+.listingblock pre.highlightjs>code{padding:1em;border-radius:4px}
+.listingblock pre.prettyprint{border-width:0}
+.prettyprint{background:#f7f7f8}
+pre.prettyprint .linenums{line-height:1.45;margin-left:2em}
+pre.prettyprint li{background:none;list-style-type:inherit;padding-left:0}
+pre.prettyprint li code[data-lang]::before{opacity:1}
+pre.prettyprint li:not(:first-child) code[data-lang]::before{display:none}
+table.linenotable{border-collapse:separate;border:0;margin-bottom:0;background:none}
+table.linenotable td[class]{color:inherit;vertical-align:top;padding:0;line-height:inherit;white-space:normal}
+table.linenotable td.code{padding-left:.75em}
+table.linenotable td.linenos,pre.pygments .linenos{border-right:1px solid;opacity:.35;padding-right:.5em;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}
+pre.pygments span.linenos{display:inline-block;margin-right:.75em}
+.quoteblock{margin:0 1em 1.25em 1.5em;display:table}
+.quoteblock:not(.excerpt)>.title{margin-left:-1.5em;margin-bottom:.75em}
+.quoteblock blockquote,.quoteblock p{color:rgba(0,0,0,.85);font-size:1.15rem;line-height:1.75;word-spacing:.1em;letter-spacing:0;font-style:italic;text-align:justify}
+.quoteblock blockquote{margin:0;padding:0;border:0}
+.quoteblock blockquote::before{content:"\201c";float:left;font-size:2.75em;font-weight:bold;line-height:.6em;margin-left:-.6em;color:#7a2518;text-shadow:0 1px 2px rgba(0,0,0,.1)}
+.quoteblock blockquote>.paragraph:last-child p{margin-bottom:0}
+.quoteblock .attribution{margin-top:.75em;margin-right:.5ex;text-align:right}
+.verseblock{margin:0 1em 1.25em}
+.verseblock pre{font-family:"Open Sans","DejaVu Sans",sans-serif;font-size:1.15rem;color:rgba(0,0,0,.85);font-weight:300;text-rendering:optimizeLegibility}
+.verseblock pre strong{font-weight:400}
+.verseblock .attribution{margin-top:1.25rem;margin-left:.5ex}
+.quoteblock .attribution,.verseblock .attribution{font-size:.9375em;line-height:1.45;font-style:italic}
+.quoteblock .attribution br,.verseblock .attribution br{display:none}
+.quoteblock .attribution cite,.verseblock .attribution cite{display:block;letter-spacing:-.025em;color:rgba(0,0,0,.6)}
+.quoteblock.abstract blockquote::before,.quoteblock.excerpt blockquote::before,.quoteblock .quoteblock blockquote::before{display:none}
+.quoteblock.abstract blockquote,.quoteblock.abstract p,.quoteblock.excerpt blockquote,.quoteblock.excerpt p,.quoteblock .quoteblock blockquote,.quoteblock .quoteblock p{line-height:1.6;word-spacing:0}
+.quoteblock.abstract{margin:0 1em 1.25em;display:block}
+.quoteblock.abstract>.title{margin:0 0 .375em;font-size:1.15em;text-align:center}
+.quoteblock.excerpt>blockquote,.quoteblock .quoteblock{padding:0 0 .25em 1em;border-left:.25em solid #dddddf}
+.quoteblock.excerpt,.quoteblock .quoteblock{margin-left:0}
+.quoteblock.excerpt blockquote,.quoteblock.excerpt p,.quoteblock .quoteblock blockquote,.quoteblock .quoteblock p{color:inherit;font-size:1.0625rem}
+.quoteblock.excerpt .attribution,.quoteblock .quoteblock .attribution{color:inherit;font-size:.85rem;text-align:left;margin-right:0}
+p.tableblock:last-child{margin-bottom:0}
+td.tableblock>.content{margin-bottom:1.25em;word-wrap:anywhere}
+td.tableblock>.content>:last-child{margin-bottom:-1.25em}
+table.tableblock,th.tableblock,td.tableblock{border:0 solid #dedede}
+table.grid-all>*>tr>*{border-width:1px}
+table.grid-cols>*>tr>*{border-width:0 1px}
+table.grid-rows>*>tr>*{border-width:1px 0}
+table.frame-all{border-width:1px}
+table.frame-ends{border-width:1px 0}
+table.frame-sides{border-width:0 1px}
+table.frame-none>colgroup+*>:first-child>*,table.frame-sides>colgroup+*>:first-child>*{border-top-width:0}
+table.frame-none>:last-child>:last-child>*,table.frame-sides>:last-child>:last-child>*{border-bottom-width:0}
+table.frame-none>*>tr>:first-child,table.frame-ends>*>tr>:first-child{border-left-width:0}
+table.frame-none>*>tr>:last-child,table.frame-ends>*>tr>:last-child{border-right-width:0}
+table.stripes-all>*>tr,table.stripes-odd>*>tr:nth-of-type(odd),table.stripes-even>*>tr:nth-of-type(even),table.stripes-hover>*>tr:hover{background:#f8f8f7}
+th.halign-left,td.halign-left{text-align:left}
+th.halign-right,td.halign-right{text-align:right}
+th.halign-center,td.halign-center{text-align:center}
+th.valign-top,td.valign-top{vertical-align:top}
+th.valign-bottom,td.valign-bottom{vertical-align:bottom}
+th.valign-middle,td.valign-middle{vertical-align:middle}
+table thead th,table tfoot th{font-weight:bold}
+tbody tr th{background:#f7f8f7}
+tbody tr th,tbody tr th p,tfoot tr th,tfoot tr th p{color:rgba(0,0,0,.8);font-weight:bold}
+p.tableblock>code:only-child{background:none;padding:0}
+p.tableblock{font-size:1em}
+ol{margin-left:1.75em}
+ul li ol{margin-left:1.5em}
+dl dd{margin-left:1.125em}
+dl dd:last-child,dl dd:last-child>:last-child{margin-bottom:0}
+li p,ul dd,ol dd,.olist .olist,.ulist .ulist,.ulist .olist,.olist .ulist{margin-bottom:.625em}
+ul.checklist,ul.none,ol.none,ul.no-bullet,ol.no-bullet,ol.unnumbered,ul.unstyled,ol.unstyled{list-style-type:none}
+ul.no-bullet,ol.no-bullet,ol.unnumbered{margin-left:.625em}
+ul.unstyled,ol.unstyled{margin-left:0}
+li>p:empty:only-child::before{content:"";display:inline-block}
+ul.checklist>li>p:first-child{margin-left:-1em}
+ul.checklist>li>p:first-child>.fa-square-o:first-child,ul.checklist>li>p:first-child>.fa-check-square-o:first-child{width:1.25em;font-size:.8em;position:relative;bottom:.125em}
+ul.checklist>li>p:first-child>input[type=checkbox]:first-child{margin-right:.25em}
+ul.inline{display:flex;flex-flow:row wrap;list-style:none;margin:0 0 .625em -1.25em}
+ul.inline>li{margin-left:1.25em}
+.unstyled dl dt{font-weight:400;font-style:normal}
+ol.arabic{list-style-type:decimal}
+ol.decimal{list-style-type:decimal-leading-zero}
+ol.loweralpha{list-style-type:lower-alpha}
+ol.upperalpha{list-style-type:upper-alpha}
+ol.lowerroman{list-style-type:lower-roman}
+ol.upperroman{list-style-type:upper-roman}
+ol.lowergreek{list-style-type:lower-greek}
+.hdlist>table,.colist>table{border:0;background:none}
+.hdlist>table>tbody>tr,.colist>table>tbody>tr{background:none}
+td.hdlist1,td.hdlist2{vertical-align:top;padding:0 .625em}
+td.hdlist1{font-weight:bold;padding-bottom:1.25em}
+td.hdlist2{word-wrap:anywhere}
+.literalblock+.colist,.listingblock+.colist{margin-top:-.5em}
+.colist td:not([class]):first-child{padding:.4em .75em 0;line-height:1;vertical-align:top}
+.colist td:not([class]):first-child img{max-width:none}
+.colist td:not([class]):last-child{padding:.25em 0}
+.thumb,.th{line-height:0;display:inline-block;border:4px solid #fff;box-shadow:0 0 0 1px #ddd}
+.imageblock.left{margin:.25em .625em 1.25em 0}
+.imageblock.right{margin:.25em 0 1.25em .625em}
+.imageblock>.title{margin-bottom:0}
+.imageblock.thumb,.imageblock.th{border-width:6px}
+.imageblock.thumb>.title,.imageblock.th>.title{padding:0 .125em}
+.image.left,.image.right{margin-top:.25em;margin-bottom:.25em;display:inline-block;line-height:0}
+.image.left{margin-right:.625em}
+.image.right{margin-left:.625em}
+a.image{text-decoration:none;display:inline-block}
+a.image object{pointer-events:none}
+sup.footnote,sup.footnoteref{font-size:.875em;position:static;vertical-align:super}
+sup.footnote a,sup.footnoteref a{text-decoration:none}
+sup.footnote a:active,sup.footnoteref a:active,#footnotes .footnote a:first-of-type:active{text-decoration:underline}
+#footnotes{padding-top:.75em;padding-bottom:.75em;margin-bottom:.625em}
+#footnotes hr{width:20%;min-width:6.25em;margin:-.25em 0 .75em;border-width:1px 0 0}
+#footnotes .footnote{padding:0 .375em 0 .225em;line-height:1.3334;font-size:.875em;margin-left:1.2em;margin-bottom:.2em}
+#footnotes .footnote a:first-of-type{font-weight:bold;text-decoration:none;margin-left:-1.05em}
+#footnotes .footnote:last-of-type{margin-bottom:0}
+#content #footnotes{margin-top:-.625em;margin-bottom:0;padding:.75em 0}
+div.unbreakable{page-break-inside:avoid}
+.big{font-size:larger}
+.small{font-size:smaller}
+.underline{text-decoration:underline}
+.overline{text-decoration:overline}
+.line-through{text-decoration:line-through}
+.aqua{color:#00bfbf}
+.aqua-background{background:#00fafa}
+.black{color:#000}
+.black-background{background:#000}
+.blue{color:#0000bf}
+.blue-background{background:#0000fa}
+.fuchsia{color:#bf00bf}
+.fuchsia-background{background:#fa00fa}
+.gray{color:#606060}
+.gray-background{background:#7d7d7d}
+.green{color:#006000}
+.green-background{background:#007d00}
+.lime{color:#00bf00}
+.lime-background{background:#00fa00}
+.maroon{color:#600000}
+.maroon-background{background:#7d0000}
+.navy{color:#000060}
+.navy-background{background:#00007d}
+.olive{color:#606000}
+.olive-background{background:#7d7d00}
+.purple{color:#600060}
+.purple-background{background:#7d007d}
+.red{color:#bf0000}
+.red-background{background:#fa0000}
+.silver{color:#909090}
+.silver-background{background:#bcbcbc}
+.teal{color:#006060}
+.teal-background{background:#007d7d}
+.white{color:#bfbfbf}
+.white-background{background:#fafafa}
+.yellow{color:#bfbf00}
+.yellow-background{background:#fafa00}
+span.icon>.fa{cursor:default}
+a span.icon>.fa{cursor:inherit}
+.admonitionblock td.icon [class^="fa icon-"]{font-size:2.5em;text-shadow:1px 1px 2px rgba(0,0,0,.5);cursor:default}
+.admonitionblock td.icon .icon-note::before{content:"\f05a";color:#19407c}
+.admonitionblock td.icon .icon-tip::before{content:"\f0eb";text-shadow:1px 1px 2px rgba(155,155,0,.8);color:#111}
+.admonitionblock td.icon .icon-warning::before{content:"\f071";color:#bf6900}
+.admonitionblock td.icon .icon-caution::before{content:"\f06d";color:#bf3400}
+.admonitionblock td.icon .icon-important::before{content:"\f06a";color:#bf0000}
+.conum[data-value]{display:inline-block;color:#fff!important;background:rgba(0,0,0,.8);border-radius:50%;text-align:center;font-size:.75em;width:1.67em;height:1.67em;line-height:1.67em;font-family:"Open Sans","DejaVu Sans",sans-serif;font-style:normal;font-weight:bold}
+.conum[data-value] *{color:#fff!important}
+.conum[data-value]+b{display:none}
+.conum[data-value]::after{content:attr(data-value)}
+pre .conum[data-value]{position:relative;top:-.125em}
+b.conum *{color:inherit!important}
+.conum:not([data-value]):empty{display:none}
+dt,th.tableblock,td.content,div.footnote{text-rendering:optimizeLegibility}
+h1,h2,p,td.content,span.alt,summary{letter-spacing:-.01em}
+p strong,td.content strong,div.footnote strong{letter-spacing:-.005em}
+p,blockquote,dt,td.content,td.hdlist1,span.alt,summary{font-size:1.0625rem}
+p{margin-bottom:1.25rem}
+.sidebarblock p,.sidebarblock dt,.sidebarblock td.content,p.tableblock{font-size:1em}
+.exampleblock>.content{background:#fffef7;border-color:#e0e0dc;box-shadow:0 1px 4px #e0e0dc}
+.print-only{display:none!important}
+@page{margin:1.25cm .75cm}
+@media print{*{box-shadow:none!important;text-shadow:none!important}
+html{font-size:80%}
+a{color:inherit!important;text-decoration:underline!important}
+a.bare,a[href^="#"],a[href^="mailto:"]{text-decoration:none!important}
+a[href^="http:"]:not(.bare)::after,a[href^="https:"]:not(.bare)::after{content:"(" attr(href) ")";display:inline-block;font-size:.875em;padding-left:.25em}
+abbr[title]{border-bottom:1px dotted}
+abbr[title]::after{content:" (" attr(title) ")"}
+pre,blockquote,tr,img,object,svg{page-break-inside:avoid}
+thead{display:table-header-group}
+svg{max-width:100%}
+p,blockquote,dt,td.content{font-size:1em;orphans:3;widows:3}
+h2,h3,#toctitle,.sidebarblock>.content>.title{page-break-after:avoid}
+#header,#content,#footnotes,#footer{max-width:none}
+#toc,.sidebarblock,.exampleblock>.content{background:none!important}
+#toc{border-bottom:1px solid #dddddf!important;padding-bottom:0!important}
+body.book #header{text-align:center}
+body.book #header>h1:first-child{border:0!important;margin:2.5em 0 1em}
+body.book #header .details{border:0!important;display:block;padding:0!important}
+body.book #header .details span:first-child{margin-left:0!important}
+body.book #header .details br{display:block}
+body.book #header .details br+span::before{content:none!important}
+body.book #toc{border:0!important;text-align:left!important;padding:0!important;margin:0!important}
+body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-break-before:always}
+.listingblock code[data-lang]::before{display:block}
+#footer{padding:0 .9375em}
+.hide-on-print{display:none!important}
+.print-only{display:block!important}
+.hide-for-print{display:none!important}
+.show-for-print{display:inherit!important}}
+@media amzn-kf8,print{#header>h1:first-child{margin-top:1.25rem}
+.sect1{padding:0!important}
+.sect1+.sect1{border:0}
+#footer{background:none}
+#footer-text{color:rgba(0,0,0,.6);font-size:.9em}}
+@media amzn-kf8{#header,#content,#footnotes,#footer{padding:0}}
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/styles/github.min.css">
+</head>
+<body class="article toc2 toc-left">
+<div id="header">
+<h1>在本机用 CPU / GPU 跑 Laya（开源 Jev 同类 System One 决策模型）</h1>
+<div id="toc" class="toc2">
+<div id="toctitle">Table of Contents</div>
+<ul class="sectlevel1">
+<li><a href="#_本机实测环境">本机实测环境</a></li>
+<li><a href="#_30_秒跑通">30 秒跑通</a></li>
+<li><a href="#最优示例">调用 laya 的最优示例命令</a></li>
+<li><a href="#_cpu_还是_gpu怎么选">CPU 还是 GPU：怎么选</a></li>
+<li><a href="#_nvidia_gpulinuxcuda">NVIDIA GPU（Linux/CUDA）</a></li>
+<li><a href="#_起_http_服务jev_兼容线协议">起 HTTP 服务（Jev 兼容线协议）</a>
+<ul class="sectlevel2">
+<li><a href="#_laya_serve_到底是哪来的命令"><code>laya-serve</code> 到底是哪来的命令</a></li>
+<li><a href="#_最小可用版">最小可用版</a></li>
+<li><a href="#_完整版_curl把本_demo_的_questions_json_打过去">完整版 curl（把本 demo 的 <code>questions.json</code> 打过去）</a></li>
+<li><a href="#_请求体能放哪些字段">请求体能放哪些字段</a></li>
+<li><a href="#_响应体本机实测原文">响应体（本机实测原文）</a></li>
+<li><a href="#_服务端硬限制全部本机实测触发">服务端硬限制（全部本机实测触发）</a></li>
+<li><a href="#_鉴权与设备是否真的生效">鉴权与"设备是否真的生效"</a></li>
+<li><a href="#_错误码对照">错误码对照</a></li>
+<li><a href="#_路由与_model_字段三个实测坑">路由与 <code>model</code> 字段：三个实测坑</a></li>
+</ul>
+</li>
+<li><a href="#_离线_cli_的四种用法">离线 CLI 的四种用法</a></li>
+<li><a href="#_拿它做评测门禁">拿它做评测门禁</a></li>
+<li><a href="#_贪吃蛇每一步真的调一次_laya">贪吃蛇：每一步真的调一次 laya</a>
+<ul class="sectlevel2">
+<li><a href="#_把某一帧发成_httprouter_predict_的等价线协议">把某一帧发成 HTTP（<code>Router.predict</code> 的等价线协议）</a></li>
+<li><a href="#_护栏那一帧到底做了什么_policy_guard_一次投影">护栏那一帧到底做了什么（<code>--policy guard</code> = 一次投影）</a></li>
+<li><a href="#_七组对照_sweep_games_3_goal_8_max_steps_150_device_mpsseed_789langzh_走_multilingual">七组对照（<code>--sweep --games 3 --goal 8 --max-steps 150 --device mps</code>，seed 7/8/9，<code>lang=zh</code> 走 multilingual）</a></li>
+<li><a href="#_用它验证什么改配置后的回归姿势">用它验证什么（改配置后的回归姿势）</a></li>
+<li><a href="#_全部开关_help_原文">全部开关（<code>--help</code> 原文）</a></li>
+</ul>
+</li>
+<li><a href="#_laya_支持中文吗">laya 支持中文吗</a></li>
+<li><a href="#_坑都是实测踩出来的">坑（都是实测踩出来的）</a>
+<ul class="sectlevel2">
+<li><a href="#_laya_serve_help_不是打印帮助是把服务起起来"><code>laya-serve --help</code> 不是打印帮助，是把服务起起来</a></li>
+<li><a href="#_python_版本">Python 版本</a></li>
+<li><a href="#_短名不能喂给_laya_load">短名不能喂给 <code>laya.load()</code></a></li>
+<li><a href="#_温度告警">温度告警</a></li>
+<li><a href="#_门控用_answer_confidence不要用_confidence">门控用 <code>answer_confidence</code>，不要用 <code>confidence</code></a></li>
+<li><a href="#_换套标签命名概率分布会变但不能当结论翻转用">换套标签命名，概率分布会变（但不能当"结论翻转"用）</a></li>
+<li><a href="#_别裸用零样本">别裸用零样本</a></li>
+<li><a href="#_纯布尔词做标签会退化">纯布尔词做标签会退化</a></li>
+<li><a href="#_ollama_跑不了_laya">Ollama 跑不了 Laya</a></li>
+</ul>
+</li>
+<li><a href="#_纯_cpu_边缘部署onnx_int8">纯 CPU / 边缘部署：ONNX INT8</a></li>
+<li><a href="#_要专业化微调入口">要专业化：微调入口</a>
+<ul class="sectlevel2">
+<li><a href="#_贪吃蛇要不要按这个_notebook_微调本机结论不要">贪吃蛇要不要按这个 notebook 微调？（本机结论：不要）</a></li>
+</ul>
+</li>
+<li><a href="#_子命令逐条拆解每条实际执行了什么">子命令逐条拆解（每条实际执行了什么）</a></li>
+<li><a href="#_文件清单">文件清单</a></li>
+<li><a href="#_相关文档速查实测可用">相关文档速查（实测可用）</a></li>
+</ul>
+</div>
+</div>
+<div id="content">
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p><a href="https://github.com/NandhaKishorM/laya">Laya</a> 是 <a href="https://typesafe.ai/">TypeSafe Jev</a> 的开源平替：
+ModernBERT 双向编码器 + 决策头，一次前向直接吐结构化概率，<strong>不生成任何 token</strong>。
+输入 <code>state</code>（待决策原文）+ 类型化的 <code>questions</code>，输出三个原语：
+<code>choice</code>（选项 + 各选项概率）、<code>noul</code>（P(yes)）、<code>score</code>（序数档位）。</p>
+</div>
+<div class="paragraph">
+<p>本文只讲一件事：<strong>怎么在自己的 Mac / Linux 上把它跑起来，CPU 和 GPU 分别怎么跑、快多少</strong>。
+所有命令都在 <a href="laya-local.sh"><code>laya-local.sh</code></a> 里，所有数字都是本机实测，不是文档抄的。
+只想要「该敲哪一条」：直接看 <a href="#最优示例">调用 laya 的最优示例命令</a>。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_本机实测环境">本机实测环境</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">项</th>
+<th class="tableblock halign-left valign-top">值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">机器</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Apple M3 Pro / 11 核 / 36 GB（macOS）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Python</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3.12.8（venv，<code>uv venv --python 3.12</code>）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">laya</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.3.21</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">torch</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2.14.0（<code>--torch-backend=cpu</code> 装的 wheel，含 MPS 后端）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">transformers</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5.17.0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>.venv</code> 体积</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">871 MB（<code>uv venv</code> + <code>laya[serve,onnx]</code>，含 fastapi 0.141.1 / uvicorn 0.54.0）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">权重占用</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>~/.cache/huggingface</code> +2.2 GB（三个 checkpoint 全量）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">进程常驻内存</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">peak RSS ≈ 3.0 GB</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_30_秒跑通">30 秒跑通</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">cd ai/jev/laya-demo
+./laya-local.sh install            # 建 .venv（py3.12）+ 装 laya[serve,onnx]，CPU wheel
+./laya-local.sh ask "鞋子两周后才到且尺码不对，另外我信用卡上有两笔重复扣款，请尽快退款"</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>ask</code> 走离线 CLI，直接打印三个原语的 JSON 答案：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json hljs" data-lang="json">{"dept":   {"type": "choice", "choice": "billing",
+            "probabilities": {"billing": 0.892, "logistics": 0.023, "tech": 0.018, "other": 0.067},
+            "confidence": 0.6811, "answer_confidence": 0.892},
+ "urgent": {"type": "noul",  "noul": 0.0518, "answer_confidence": 0.9482},
+ "angry":  {"type": "score", "score": 0.9513}}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>注意 <code>usage.output_tokens</code> 恒为 <code>0</code> —— 这是这类模型的本质，不是 bug。</p>
+</div>
+<div class="paragraph">
+<p>想看<strong>模型每一步真的在做决策</strong>的画面：<code>./laya-local.sh snake</code>（12×8 棋盘、终端实时重绘，指标与坑见 <a href="#_贪吃蛇每一步真的调一次_laya">贪吃蛇那节</a>）。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="最优示例">调用 laya 的最优示例命令</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>按意图挑命令，一条一个推荐写法。左列是命令本体，右列写清<strong>为什么是这一条</strong>（多数是踩过坑之后收敛到的形式）：</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">想干什么</th>
+<th class="tableblock halign-left valign-top">推荐命令</th>
+<th class="tableblock halign-left valign-top">为什么是这一条</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">一句话拿三个原语的答案（最常用）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>./laya-local.sh ask "鞋子两周后才到且尺码不对，另外我信用卡上有两笔重复扣款，请尽快退款"</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ask</code> 已经把 <code>--predict --questions questions.json --json --device</code> 拼好了。
+  关键是那份 questions 的 <code>instructions</code> <strong>用反引号点名了 state 的字段名</strong>（<code> <code>state</code> </code>）——
+  官方 finetune 文档原话：这个输入格式的收益比改数据还大</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">只想知道会派到哪个 checkpoint</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>./laya-local.sh route "&lt;文本&gt;"</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">裸 <code>laya "&lt;文本&gt;"</code> 只做路由判定，<strong>不用下载全部权重</strong>，是最快的一条</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">用官方内置题集答题</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>./laya-local.sh preset triage "线上 500 已阻塞三客户"</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">python 侧只有 <code>email</code> / <code>guard</code> / <code>moderation</code> / <code>router</code> / <code>triage</code> <strong>五个</strong>，<code>--preset agent</code> 会被 argparse 拒；
+  定义出处见 <a href="#_离线_cli_的四种用法">离线 CLI 那节</a> 与 <a href="#_相关文档速查实测可用">文末速查</a>（<code>agent</code> 只在 ollaya 侧有）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">强制走某个 checkpoint（要确定性落点）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>./laya-local.sh ask "&lt;文本&gt;" --model multilingual</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ask</code> 后面还能接任意 <code>laya</code> 参数（<code>--model</code> / <code>--device</code> / <code>--max-len</code> / <code>--head-max-len</code>）。
+  ⚠️ <strong>别 <code>--model english</code> 硬喂中文</strong>：能出答案但伴随 <code>invalid temperatures</code> 告警，置信度不可信</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">读门控指标</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">取 <code>answer_confidence</code>，不要取 <code>confidence</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">后者是归一化熵：4 选项均匀分布时 <code>answer_confidence</code> = 0.25、看着「有 0.25 概率」其实<strong>零信息</strong>。
+  详见 <a href="#_门控用_answer_confidence不要用_confidence">那节</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">起 HTTP 服务（Jev 兼容线协议）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>./laya-local.sh serve mps 8009</code> 然后 <code>./laya-local.sh call 8009</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya-serve</code> <strong>不接受任何命令行参数</strong>，设备/端口全走 <code>LAYA_*</code> env；
+  所以 <code>laya-serve --help</code> 不是打印帮助，是直接把服务拉起来。首启要下 ~2.2G 权重</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">估每设备延迟</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>./laya-local.sh bench cpu mps</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">⚠️ 别拿它的数当 per-tick 预算：bench 的 state 只有一句话，真对局（整盘字符画 + 4 选项带描述）每步高 <strong>1.6–2 倍</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">做评测门禁</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>./laya-local.sh evals cpu</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">⚠️ 命令里的 <code>--slice tag</code> 认的是复数 <code>tags</code>，而 <code>evals.jsonl</code> 写的是单数 <code>tag</code> → 分片被静默丢掉。
+  先 <code>jq -c '. + {tags:[.tag]}' evals.jsonl &gt; .tmp/evals_tags.jsonl</code> 再跑</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">纯 CPU / 边缘部署</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>./laya-local.sh onnx</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">⚠️ 收益是<strong>免 torch 依赖</strong>、加载快 3 倍、体积 1.7G→0.6G，<strong>不是更快</strong>：ONNX fp32 CPU ≈ 264 ms、INT8 ≈ 107 ms，
+  都不如 torch <code>--device cpu</code> 的 ≈ 69 ms</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">看模型逐步决策 / 回归判据</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>./laya-local.sh snake --geo</code> （看）+ <code>./laya-local.sh snake --sweep --games 3</code>（比）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">全部开关与默认值见 <a href="#_全部开关_help_原文"><code>--help</code> 原文那节</a>。<code>--geo</code> 是接管率最低的一档</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">换 Rust + ONNX Runtime 这条线</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">见 <a href="ollaya.adoc"><code>ollaya.adoc</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">同一批权重、另一套运行时；两侧的路由阈值与置信度口径<strong>不通用</strong>，换过去要重标阈值</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_cpu_还是_gpu怎么选">CPU 还是 GPU：怎么选</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 1. <code>bench.py</code> 输出（预热后 steady-state，<code>LAYA_DEMO_ITERS=8</code>）</caption>
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">device</th>
+<th class="tableblock halign-left valign-top">首个请求（含建图/权重驻留）</th>
+<th class="tableblock halign-left valign-top">p50</th>
+<th class="tableblock halign-left valign-top">p95</th>
+<th class="tableblock halign-left valign-top">说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>cpu</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6.8 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>69.0 ms</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">70.0 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">11 核 M3 Pro，torch 默认线程数</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>mps</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3.2 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>25.7 ms</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">26.4 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Apple GPU；权重下载量与 CPU 相同</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>结论：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Apple Silicon 直接上 <code>mps</code></strong>，比 CPU 快 2.5–2.7 倍，且不用额外装任何东西（torch 的 MPS 后端在 CPU wheel 里就有）。</p>
+</li>
+<li>
+<p><strong>CPU 完全够用</strong>：单次决策 ~70 ms，一个 4 选项的 <code>choice</code> 就是一次 forward，没有解码循环。
+多个窄问题会被<strong>打包进同一次 forward</strong>（实测三问合一：<code>input_tokens 236</code>、mps 26 ms），
+所以成本按 tick 数算、不按问题数算：每 100 tick ≈ <strong>7 s（CPU）/ 2.6 s（mps）</strong>。
+真跑贪吃蛇时 state 更长（整盘字符画 + 4 选项带描述），实测每步 p50 <strong>112 ms（CPU）/ 39–47 ms（mps）</strong>，
+比上表高 1.6–2 倍 —— 见 <a href="#_贪吃蛇每一步真的调一次_laya">贪吃蛇那节</a>。</p>
+</li>
+<li>
+<p>只有以下情况才走 CPU：不能带 torch 的边缘设备（ONNX INT8，见下文，<strong>注意它比 torch CPU 慢</strong>）、
+要求确定性数值、或 CPU-only 容器。</p>
+</li>
+<li>
+<p>并发瓶颈在内存不在算力：<strong>每个 checkpoint 约 1 GB 级常驻</strong>，<code>LAYA_MAX_LOADED</code>（默认 2）会限制同时驻留的 checkpoint 数。</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">LAYA_DEMO_ITERS=20 ./laya-local.sh bench cpu mps     # 换迭代数 / 设备
+./laya-local.sh bench cpu                            # 只测 CPU</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_nvidia_gpulinuxcuda">NVIDIA GPU（Linux/CUDA）</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>同一套脚本，装的时候换 backend，跑的时候换 device：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">./laya-local.sh install cuda                          # uv pip install ... --torch-backend=cuda
+LAYA_DEMO_DEVICE=cuda ./laya-local.sh ask "..."
+LAYA_DEMO_DEVICE=cuda ./laya-local.sh serve cuda 8009</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>官方微调 notebook 的口径是 2×T4（<code>torchrun --standalone --nproc_per_node=2</code>）；
+<a href="https://github.com/NandhaKishorM/laya/blob/main/docs/finetune_browser_agent.md">finetune_browser_agent.md</a> 实测单张 16 GB（RTX 4070 Ti SUPER）就够，421M 训约 2 h、322M 约 1 h。
+<strong>消费级 8 GB 卡跑推理没问题，训练会紧张。</strong></p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_起_http_服务jev_兼容线协议">起 HTTP 服务（Jev 兼容线协议）</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>laya-serve</code> <strong>不接受任何命令行参数</strong>，全部靠环境变量：</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">env</th>
+<th class="tableblock halign-left valign-top">默认</th>
+<th class="tableblock halign-left valign-top">作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LAYA_DEVICE</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">auto</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">所有 checkpoint 用同一设备（<code>cpu</code> / <code>mps</code> / <code>cuda</code>）。是偏好不是保证：设备不可用时静默回落</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LAYA_HOST</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>0.0.0.0</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">绑定地址。⚠️ 默认全网卡，本机 demo 务必显式写 <code>127.0.0.1</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LAYA_PORT</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8000</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">端口</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LAYA_PRELOAD</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">启动即建权重，而不是首请求才建</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LAYA_MODELS</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">all</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">逗号分隔只预加载部分 checkpoint（<code>english,multilingual,typed-decisions</code>）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LAYA_MAX_LOADED</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">同时常驻的 checkpoint 上限</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LAYA_MAX_CONCURRENT</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">16</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">过鉴权后同时处理的需求数，超出直接 503（不排队）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LAYA_MAX_TOKEN_BUDGET</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8192</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">服务端对单请求 <code>max_len</code> / <code>head_max_len</code> 的天花板</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LAYA_THREADS</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">torch 默认</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">限制 CPU intra-op 线程</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LAYA_API_KEY</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">无</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">设了就要求 <code>Authorization: Bearer &lt;key&gt;</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LAYA_CUDA_AMP</code> / <code>LAYA_CPU_AMP</code> / <code>LAYA_MPS_AMP_MIN_ROWS</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">—</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">混合精度开关</p></td>
+</tr>
+</tbody>
+</table>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">./laya-local.sh serve mps 8009      # 后台起，pid 落 .tmp/serve.pid，日志 .tmp/serve.log
+./laya-local.sh call  8009          # 一次 POST /v1/systemone
+./laya-local.sh stop                # 停掉</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>冷启动到 <code>/health</code> ready ≈ <strong>6 s</strong>（权重已缓存的情况下）。
+手动版等价命令：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">LAYA_DEVICE=mps LAYA_PRELOAD=1 LAYA_HOST=127.0.0.1 LAYA_PORT=8009 laya-serve</code></pre>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_laya_serve_到底是哪来的命令"><code>laya-serve</code> 到底是哪来的命令</h3>
+<div class="paragraph">
+<p>它<strong>不是</strong>本仓库的脚本，也<strong>不是</strong> <a href="ollaya.adoc">ollaya</a> 的命令，而是 pip 包 <code>laya</code> 自带的
+console script（本机实测 <code>site-packages/laya-0.3.21.dist-info/entry_points.txt</code>）：</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">入口</th>
+<th class="tableblock halign-left valign-top">指向</th>
+<th class="tableblock halign-left valign-top">谁在用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya.cli:main</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ask</code> / <code>preset</code> / <code>route</code> 子命令</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya-serve</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya.serve:main</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>serve</code> 子命令（实现就在 <code>site-packages/laya/serve.py</code>）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya-evals</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya.evals_cli:main</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>evals</code> 子命令</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya-mcp-server</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya.mcp.server:main</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">想以 MCP stdio 暴露给 agent 时才用</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>四个脚本由 <code>uv pip install "laya[serve,onnx]"</code> 一并落到 <code>.venv/bin/</code>，本体只有 9 行 shim：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">#!/Users/zll/.../laya-demo/.venv/bin/python     # shebang 写死绝对路径
+from laya.serve import main
+sys.exit(main())</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>所以 <strong><code>laya-serve</code> 找不到（<code>command not found</code>）通常不是没装，而是 shell 没指向这个 venv</strong>：
+shim 的 shebang 已经是绝对路径，<strong>激活不是必需的</strong>。三种解法任选：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">.venv/bin/laya-serve                                  # A. 全路径（推荐）
+source .venv/bin/activate &amp;&amp; laya-serve               # B. 激活后用裸命令
+./laya-local.sh serve mps 8009                        # C. 别手敲：脚本内部就是 $BIN/laya-serve，env/后台/pid/health 轮询都管好了</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>确认"装没装"要用无副作用的查法（<strong>不要</strong>用 <code>--help</code> 试，见下方坑）：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">ls -1 .venv/bin | grep '^laya'                # 四个都在
+head -1 .venv/bin/laya-serve                  # shebang 指向哪个 python
+.venv/bin/python -c "import laya; print(laya.__version__)"
+cat .venv/pyvenv.cfg                          # 必须是 3.12：homebrew python3 是 3.14，无 torch wheel</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>本机 <code>install</code> 跑完后的 <code>.venv</code> 体积与依赖版本见文首「本机实测环境」那张表（<code>laya 0.3.21</code> + fastapi + uvicorn 齐全）。
+<code>ollaya</code> 的 bin 目录里<strong>没有</strong> <code>laya-serve</code>（只有 <code>/usr/local/bin/ollaya</code>）——两条运行时路径互不相干。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_最小可用版">最小可用版</h3>
+<div class="paragraph">
+<p>线协议就是 Jev 的那一套（<code>POST /v1/systemone</code>），所以把 <code>base_url</code> 指过来即可无缝替换：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">curl -s localhost:8009/v1/systemone -H 'content-type: application/json' -d '{
+  "state":"鞋子两周后才到且尺码不对，另外我信用卡上有两笔重复扣款，请尽快退款",
+  "questions":{
+    "dept":{"type":"choice","instructions":"该由哪个部门处理 `state`？",
+            "criteria":{"billing":"账单、扣款、退款","logistics":"物流、到货、尺码退换",
+                        "tech":"故障、报错","other":"其他"}},
+    "urgent":{"type":"noul","instructions":"`state` 是否需要紧急人工介入？"}}}'</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>实测端到端往返：<strong>首个请求 866 ms，之后 27–29 ms</strong>（含 HTTP 与路由，<code>mps</code>）。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_完整版_curl把本_demo_的_questions_json_打过去">完整版 curl（把本 demo 的 <code>questions.json</code> 打过去）</h3>
+<div class="paragraph">
+<p><code>questions.json</code> 顶层带 <code>state_key</code> 包装，HTTP 协议<strong>不认</strong>这个包装（那是 <code>--questions</code> 文件的格式），
+必须先剥成裸的 <code>qid &#8594; 定义</code>；下面这条一次覆盖 <code>choice</code> / <code>noul</code> / <code>score</code> 三原语：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell"># 1) 剥掉 state_key 包装（产物落 .tmp/，已被 gitignore）
+jq -c '.questions' questions.json &gt; .tmp/questions.bare.json
+
+# 2) 拼请求体（注意 --slurpfile 会把文件读成数组，所以取 $q[0]）
+jq -n --slurpfile q .tmp/questions.bare.json '{
+  state: {request: "我上周买的鞋子还没到，明天要出差用，能不能加急？另外重复扣了我两次钱，请退一次。"},
+  questions: $q[0]}' &gt; .tmp/req.json
+
+# 3) 打过去
+curl -sS -X POST http://127.0.0.1:8009/v1/systemone \
+  -H 'content-type: application/json' \
+  -d @.tmp/req.json | jq .</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>带鉴权、顺手打延迟的调试版（<code>LAYA_API_KEY</code> 只在启动时设过才需要；三问合一实测 steady <strong>38 ms</strong>）：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">curl -sS -X POST http://127.0.0.1:8009/v1/systemone \
+  -H 'content-type: application/json' \
+  -H "Authorization: Bearer ${LAYA_API_KEY:-devkey}" \
+  -w '\nhttp=%{http_code}  total=%{time_total}s\n' \
+  -o .tmp/resp.json -d @.tmp/req.json &amp;&amp; jq '{routing: .routing.model, usage}' .tmp/resp.json</code></pre>
+</div>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<div class="title">Note</div>
+</td>
+<td class="content">
+<code>state</code> 三种形态都吃：纯文本字符串原样进模型；object / list 走 <code>serialize_state</code> =
+<code>json.dumps(&#8230;&#8203;, ensure_ascii=False)</code>，也就是上面那个 object 会作为
+<code>{"request": "我上周买的鞋子还没到…"}</code> 这段 JSON 文本被编码。
+这就是为什么 <code>instructions</code> 里要用反引号点名字段名（<code>request</code>）——字段名确实以文本形式出现在输入里。
+对话 turn 列表要按时间正序（最新在末尾）：列表走<strong>左截断</strong>，预算不够时丢最旧的轮次，保住最新意图。
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_请求体能放哪些字段">请求体能放哪些字段</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">字段</th>
+<th class="tableblock halign-left valign-top">必填</th>
+<th class="tableblock halign-left valign-top">作用与实测口径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>state</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">是</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">待决策原文；缺失 &#8594; <code>400 'state' is required</code>；纯 object / list 也行。上限 <strong>50 000 字符</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>questions</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">是</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>qid &#8594; 问题定义</code> 的 object；最多 <strong>64</strong> 个问题</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>model</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">否</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">强制 checkpoint，跳过路由。<strong>取错值不报错</strong>（见下方坑）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>max_len</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">否</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">本次请求的 state + options token 预算；不传时用 checkpoint 默认 <strong>512</strong>，服务端上限由 <code>LAYA_MAX_TOKEN_BUDGET</code> 决定（默认 8192）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>head_max_len</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">否</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">所有选项共享的 token 预算（问题头）；默认 <strong>192</strong>，选项多 / 描述长时必须调大</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>问题定义只有三个字段是真的（<code>laya/agent.py:1295</code> 的官方 schema）：</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">type</th>
+<th class="tableblock halign-left valign-top">写法</th>
+<th class="tableblock halign-left valign-top">备注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>choice</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>{"type":"choice","instructions":"&#8230;&#8203;","criteria":{"billing":"账单…","logistics":"物流…"}}</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>criteria</code> 也可以是纯标签数组 <code>["a","b"]</code>；标签（key）就是答案 key。实测边界：<code>criteria</code> <strong>整体</strong>给 <code>null</code> &#8594; 422 <code>takes 'criteria' as a dict of label &#8594; description, or a list of &#8230;&#8203;</code>，给 <code>[]</code> &#8594; 422 <code>needs at least one criterion</code>；而<strong>单个值</strong>给 <code>null</code> 是合法的（= 只给标签不给描述，贪吃蛇默认就这么写），数字 / object 也不报错（<code>render_criterion</code> 转成紧凑 JSON）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>noul</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>{"type":"noul","instructions":"&#8230;&#8203;"}</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>criteria</code>（<code>{"false": "&#8230;&#8203;","true": "&#8230;&#8203;"}</code>）与 <code>labels</code> 都是可选，只改喂给模型的措辞，返回的 <code>noul</code> 恒为 P(true)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>score</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>{"type":"score","instructions":"&#8230;&#8203;","criteria":["calm","annoyed","furious"]}</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">有序档位，最多 <strong>32</strong> 级</p></td>
+</tr>
+</tbody>
+</table>
+<div class="admonitionblock tip">
+<table>
+<tr>
+<td class="icon">
+<div class="title">Tip</div>
+</td>
+<td class="content">
+<div class="paragraph">
+<p><code>instructions</code> 是<strong>必填</strong>的——少了它会得到
+<code>422 question 'q': no 'instructions'; add the text the model should answer</code>。
+<code>text</code> / <code>options</code> 这类字段名协议<strong>不认</strong>（静默忽略），别和 <code>--questions</code> 文件的方言混用。</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_响应体本机实测原文">响应体（本机实测原文）</h3>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json hljs" data-lang="json">{
+  "model": "laya-rl-agent",
+  "answers": {
+    "dept":   {"type": "choice", "choice": "billing",
+               "probabilities": {"billing": 0.9817, "logistics": 0.0051, "tech": 0.0051, "other": 0.0081},
+               "confidence": 0.9199, "answer_confidence": 0.9817,
+               "action": {"act_probability": 1.0}},
+    "urgent": {"type": "noul", "noul": 0.687,
+               "confidence": 0.687, "answer_confidence": 0.687,
+               "action": {"act_probability": 1.0}},
+    "angry":  {"type": "score", "score": 1.1583,
+               "legend": {"0": "calm", "1": "annoyed", "2": "furious"},
+               "probabilities": {"0": 0.1086, "1": 0.6246, "2": 0.2668},
+               "confidence": 0.1921, "answer_confidence": 0.6246,
+               "action": {"act_probability": 1.0}}
+  },
+  "usage": {"input_tokens": 236, "output_tokens": 0},
+  "routing": {"model": "multilingual", "repo": "convaiinnovations/laya/multilingual",
+              "reason": "non-Latin script (han, 100% of letters); the English checkpoint cannot read it"}
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>逐字段解释：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>usage.output_tokens</code> 恒为 <code>0</code>，这是这类模型的本质（一次前向，零解码）。</p>
+</li>
+<li>
+<p><code>answer_confidence</code> = 选中项的概率质量 <code>max(p)</code>，<strong>温度标定拟合的就是它</strong>，
+所以做闸门（低于阈值转人工）要用它。<code>confidence</code> 在 <code>choice</code> / <code>score</code> 上是
+归一化熵 <code>1 - H(p)/log(k)</code>（<code>angry</code> 那条 0.1921 就是这么来的），口径完全不同，别混用。</p>
+</li>
+<li>
+<p><code>score</code> 是期望档位 <code>Σ i·pᵢ</code>（0-based），不是档位下标：上例 1×0.6246 + 2×0.2668 = 1.1583。</p>
+</li>
+<li>
+<p><code>action.act_probability</code> 来自独立的 act 头（该出手还是弃权）。</p>
+</li>
+<li>
+<p>响应头带 <code>Server-Timing: inference;dur=538.64</code> 与 <code>X-Inference-Time-Ms: 538.64</code>，
+压延迟不用在客户端计时：<code>curl -sSI</code> 拿不到（POST-only），用 <code>-D -</code> 看响应头即可。</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_服务端硬限制全部本机实测触发">服务端硬限制（全部本机实测触发）</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">限制</th>
+<th class="tableblock halign-left valign-top">默认值</th>
+<th class="tableblock halign-left valign-top">超限返回</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">问题数</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">64</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>413 too many questions (65 &gt; 64)</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>state</code> 字符数</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">50 000</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>413 state too large (60000 &gt; 50000 chars)</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">请求体字节数</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2 MiB</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>413 request body too large</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">单个 <code>choice</code> 选项数</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">100</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>413 too many choice options for 'q' (101 &gt; 100)</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">单个 <code>score</code> 档位数</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">32</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>413 too many score levels for 's' (33 &gt; 32)</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">全部问题选项总数</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">512</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>413 too many answer options across questions (640 &gt; 512)</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">并发（过鉴权后）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">16（<code>LAYA_MAX_CONCURRENT</code>）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>503 server busy, try again later</code> + <code>Retry-After: 1</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>max_len</code> / <code>head_max_len</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8192（<code>LAYA_MAX_TOKEN_BUDGET</code>）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>422 max_len exceeds server limit (99999 &gt; 8192)</code></p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p><code>LAYA_MAX_CONCURRENT=1</code> 时并发 3 条实测（两次重跑一致）：第 1、3 条 200（37–47 ms），
+第 2 条 <strong>约 1.5 ms 直接 503</strong>——是拒绝不是排队，客户端必须自己重试。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_鉴权与设备是否真的生效">鉴权与"设备是否真的生效"</h3>
+<div class="paragraph">
+<p>设了 <code>LAYA_API_KEY</code> 之后（<strong>仅</strong> <code>/v1/systemone</code> 校验，<code>/health</code> 保持开放，别把内部端点当私有）：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">curl -s -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8009/v1/systemone \
+  -H 'content-type: application/json' -d @.tmp/req.json                       # -&gt; 401 invalid or missing bearer token
+curl -s -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8009/v1/systemone \
+  -H 'content-type: application/json' -H "Authorization: Bearer devkey" -d @.tmp/req.json   # -&gt; 200</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>LAYA_DEVICE</code> 可能被静默降级（GPU 拿不到就回 CPU），唯一权威证据是 <code>/health</code>：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">curl -s http://127.0.0.1:8009/health | jq '{device, device_is_preference, checkpoint_devices, cpu_fallbacks}'</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>实测输出：<code>device: "mps"</code>、<code>device_is_preference: false</code>（false 表示这是常驻 agent <strong>真实</strong>计算设备，
+不是配置值）、每个 checkpoint 的 <code>cpu_fallbacks.&lt;name&gt;.count</code> 均为 <code>0</code>。
+任一 checkpoint 的 count 非零，就说明你以为在跑 GPU 其实是 CPU。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_错误码对照">错误码对照</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">HTTP</th>
+<th class="tableblock halign-left valign-top">触发条件（括号内为实测 <code>detail</code>）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">400</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">非法 JSON（<code>request body must be valid JSON</code>）；缺 <code>questions</code>（<code>request body must be an object with a 'questions' field</code>）；缺 <code>state</code>（<code>'state' is required</code>）；<code>questions</code> 不是 object（<code>'questions' must be an object</code>）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">401</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">设了 <code>LAYA_API_KEY</code> 且 token 缺失 / 不匹配（<code>invalid or missing bearer token</code>）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">405</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">用 GET 打 <code>/v1/systemone</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">413</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">见上方限制表</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">422</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">问题定义不合法（<code>unknown type 'magic'; use one of ['choice', 'noul', 'score']</code>、<code>no 'instructions'</code>）；<code>max_len</code> 类型 / 取值错（<code>max_len must be an integer</code>）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">500</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">前向内部异常，只回 <code>inference failed</code>，traceback 留在服务端日志（源码口径，未主动构造）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">503</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">超过 <code>LAYA_MAX_CONCURRENT</code>，附 <code>Retry-After: 1</code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_路由与_model_字段三个实测坑">路由与 <code>model</code> 字段：三个实测坑</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">传的 <code>model</code></th>
+<th class="tableblock halign-left valign-top">实测 <code>routing</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">（不传）+ 中文 state</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>model: "multilingual"</code> / <code>reason: "non-Latin script (han, 100% of letters); the English checkpoint cannot read it"</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>typed-decisions</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>model: "typed-decisions"</code> / <code>reason: "explicit model='typed-decisions'"</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>convaiinnovations/laya-multilingual</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>model: "multilingual"</code> / <code>reason: "explicit model='multilingual'"</code>（两条 published id 是唯一能认的 HF repo 全名）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>jev-1</code>（不存在）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>200</strong>，<code>model: "english"</code> —— 不报错，静默回落自动路由。⚠️ <code>reason</code> 随 state 变，别照抄：
+  正常英文散文是 <code>English Latin text</code>（<code>detection.language="en"</code>），乱码或纯 id（<code>xyzzy plugh fnord</code> / <code>id=8821 cost=3.5</code>）才是
+  <code>Latin script, language not identified and no non-English letters</code>（<code>language=null</code>）。不变的是<strong>回落 english 且不报错</strong></p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>所以要确认"我指定的 checkpoint 生效了"，只能看 <code>routing.reason</code> 是不是以 <code>explicit model=</code> 开头：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">curl -s localhost:8009/v1/systemone -H 'content-type: application/json' -d @.tmp/req.json \
+  | jq -r '"\(.routing.model)  &lt;-  \(.routing.reason)"'</code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_离线_cli_的四种用法">离线 CLI 的四种用法</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">命令</th>
+<th class="tableblock halign-left valign-top">干什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya "&lt;text&gt;"</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">只做<strong>路由判定</strong>（不下载全部权重，最快）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya "&lt;text&gt;" --predict --questions questions.json</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">用你自己定义的窄问题答题</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya "&lt;text&gt;" --preset email</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">用官方内置问题集：<code>email</code> / <code>guard</code> / <code>moderation</code> / <code>router</code> / <code>triage</code>；定义在 <code>.venv/&#8230;&#8203;/laya/presets.py</code>（<code>email_questions:68</code> 等），ollaya 侧的题集原文见 <a href="https://github.com/ollaya-dev/ollaya/tree/main/crates/ollaya-api/src/presets">上游 <code>presets/</code></a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya --batch requests.txt --batch-size 16</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">批量打分，一次 forward 送一组</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p><code>--questions</code> 文件的格式见 <a href="questions.json"><code>questions.json</code></a>：
+顶层可以是裸 <code>qid &#8594; 定义</code>，也可以是 <code>{"state_key": "&#8230;&#8203;", "questions": {&#8230;&#8203;}}</code>。
+<strong><code>instructions</code> 里要点名 state 的字段名</strong>（默认 <code>request</code>），例如"该由哪个部门处理 <code>request</code>？"——
+这个输入格式的收益比改数据还大（官方 finetune 文档原话）。</p>
+</div>
+<div class="paragraph">
+<p>常用调参：<code>--device mps</code>、<code>--model multilingual</code>（强制 checkpoint，跳过路由）、
+<code>--lang en</code>、<code>--max-len</code>（state+options 总预算）、<code>--head-max-len</code>（选项共享预算，选项多时必调）。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_拿它做评测门禁">拿它做评测门禁</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><a href="evals.jsonl"><code>evals.jsonl</code></a> 是 6 条标注样例（中英各半，每行带单数 <code>tag</code>；要切片得先转成复数 <code>tags</code>，见下）：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">./laya-local.sh evals mps
+# 或直接用 CLI
+laya-evals validate evals.jsonl
+laya-evals run evals.jsonl --device mps --slice model --json .tmp/report.json
+# 要中英分片先把 tag 转成 tags 数组：
+jq -c '. + {tags:[.tag]}' evals.jsonl &gt; .tmp/evals_tags.jsonl
+laya-evals run .tmp/evals_tags.jsonl --device mps --slice tag --json .tmp/report_tags.json
+laya-evals compare .tmp/report.json --baseline baseline.json --tolerance choice_accuracy=0.02</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>本机实测输出：</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">指标</th>
+<th class="tableblock halign-left valign-top">值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>choice_accuracy</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.8333（6 题错 1）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>noul_accuracy</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.6667（6 题错 2）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ece</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.1994</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>mean_confidence</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.8970</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>latency_p50_ms</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">278.5</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>latency_p95_ms</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6386.0</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>⚠️ 这里的 p50 比 <code>bench.py</code> 的 25.7 ms 高一个量级，<strong>不是矛盾</strong>：<code>laya-evals</code> 的分位数把冷帧（模型加载、路由）也计进去了，<code>bench.py</code> 是 <code>preload</code> 之后的 steady-state。看延迟请用 <code>bench.py</code>。<br>
+同一份 <code>evals.jsonl</code> 在 mps 上重跑的实测：<code>latency_p50_ms</code> <strong>50.10</strong> / <code>latency_p95_ms</code> <strong>4314.26</strong>（其余四项指标与上表一致）。上表那对 278.5/6386 没记设备、本机未复现，只当量级参考。</p>
+</div>
+<div class="paragraph">
+<p><code>--slice</code> <strong>只接受</strong> <code>language</code> / <code>model</code> / <code>qid</code> / <code>tag</code> 四个值，别的键（比如 <code>domain</code>）会被 argparse 直接拒绝。</p>
+</div>
+<div class="paragraph">
+<p>切片有两个坑（都本机实测）：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>--slice tag</code> 要的是每行的 <strong><code>tags</code>（复数、数组）</strong>；本 demo 的 <code>evals.jsonl</code> 写的是单数 <code>tag</code>，<strong>分片被静默丢掉</strong>（报告里只剩 <code>model</code> / <code>qid</code> 两个键）。补一刀即可：<br>
+<code>jq -c '. + {tags:[.tag]}' evals.jsonl &gt; .tmp/evals_tags.jsonl</code></p>
+</li>
+<li>
+<p><code>--slice language</code> 对中文是<strong>空</strong>的：路由器只做脚本检测，<code>routing.detection.language</code> 为 <code>null</code>（<code>language_undecided: true</code>），按语言切不出 zh/en。要中文分片就走上面的 <code>tags</code>。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>补上 <code>tags</code> 后的中英分片（<code>--device mps</code>）：</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">tag</th>
+<th class="tableblock halign-left valign-top"><code>choice_accuracy</code></th>
+<th class="tableblock halign-left valign-top"><code>noul_accuracy</code></th>
+<th class="tableblock halign-left valign-top"><code>ece</code></th>
+<th class="tableblock halign-left valign-top"><code>mean_confidence</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>zh</code>（3 条）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.6667</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.1599</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.9932</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>en</code>（3 条）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.6667</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.6667</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.2531</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.8008</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_贪吃蛇每一步真的调一次_laya">贪吃蛇：每一步真的调一次 laya</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>前面所有「蛇」的数字都来自合成文本探针，<strong>这节是真对局</strong>。<a href="snake.py"><code>snake.py</code></a> 自带一个 12×8 棋盘的小游戏，
+每一 tick 把棋盘状态拼成文本喂 <code>Router.predict</code>（一个 4 选项 <code>choice</code> + 一个 <code>noul</code>），拿模型的答案当方向。</p>
+</div>
+<div class="paragraph">
+<p>决策层是 <a href="snake.py"><code>feasible()</code></a> 算出的<strong>确定性可行集</strong>，三种走法按优先级回退：</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>到食物的<strong>真 BFS 最短路径</strong>首步，且走完剩余空格 `&gt;= ` 蛇长（不被自己封死）；</p>
+</li>
+<li>
+<p>最短路径全都会封死时，在保得住蛇长的合法步里挑<strong>离自己尾巴最近</strong>的 —— 吃不到食物的每一帧都该往回绕，
+按剩余空格排会被开阔区吸走，绕成大圈后自己封自己；</p>
+</li>
+<li>
+<p>全都保不住时沿尾巴的最短路径追尾（追尾是唯一不会把自己封死的走法，
+所以「不重访近期格子」这类常见补丁反而会把这条路否掉）。</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p><code>--policy guard</code> = 模型只能在<strong>这个集合内</strong>投票（集合空了才判死），<code>--policy greedy</code> = 直接走集合的第一个。
+两种旧写法都已经不在代码里：<code>greedy</code> 曾经名字叫 BFS、实际是曼哈顿就近；<code>guard</code> 曾经只否「致死方向」，
+蛇一长就反复选到把自己封死的方向，表现为 <strong>score 到 6 左右陷入死循环直到 <code>max_steps</code> 超时</strong>。
+<code>--geo</code> 则把逐行棋盘 + 「这一步是不是最短路径 / 绕几步 / 走完剩多少空格」写进 state 与 criteria ——
+这是唯一让模型<strong>自己</strong>避开封死死路的入口（只调护栏松紧做不到）。</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">./laya-local.sh snake --help                   # 全部开关的候选值与默认值（不加载权重，随时可跑，见下文「全部开关」）
+./laya-local.sh snake                          # 单局，真终端里实时重绘棋盘（默认 4 fps，策略 guard）
+./laya-local.sh snake --fps 8 --goal 3         # 看快一点、短一点
+./laya-local.sh snake --policy model --hints   # 纯模型、无护栏：看零样本真实水位
+./laya-local.sh snake --geo                    # 把逐行棋盘 + 最短路径事实喂给模型（接管率明显掉）
+./laya-local.sh snake --sweep --games 3 --json .tmp/snake_sweep.json   # 七组对照，出下面这张表</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>画面长这样（<code>@</code> 蛇头、<code>o</code> 蛇身、<code>*</code> 食物；最后一行是这一步的决策：选了哪个方向、<code>answer_confidence</code>、<code>escape</code> 概率、前向耗时，护栏推翻模型时再补一句 <code>接管(模型选 X)</code>）：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>  +------------+
+  |............|  y=0
+  |............|  y=1
+  |............|  y=2
+  |..*.oo......|  y=3
+  |.....@......|  y=4
+  |............|  y=5
+  |............|  y=6
+  |............|  y=7
+  +------------+
+    0    1    2    3    4    5    6    7    8    9    10   11
+
+step   7  score  1  len  3  guard -&gt; left ans_conf=0.339 escape=0.012 41ms</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>棋盘是 <code>./laya-local.sh snake --view --fps 20 --max-steps 12 --goal 3 &gt; .tmp/f.ansi</code> 的第 6 帧（落盘后按 <code>\x1b[H</code> 切帧即得），
+HUD 那行是<strong>由这帧棋盘算出</strong>的下一步决策（同 seed 连跑两次逐帧一致，只有末尾 ms 会抖）。<br>
+⚠️ 两者天然错一帧：<code>play()</code> 先 <code>g.step(d)</code> 再重绘，所以屏幕上每条 HUD 配的是<strong>上一步走完</strong>的局面，
+要看「这帧棋盘 → 这帧决策」就得像上面这样跨帧配对。<br>
+这帧的读法：蛇是<strong>折的</strong>（<code>@</code> 在 y=4、身体折回 y=3），棋盘 12 列（每行 12 个字符，最底下那行是列标）；<br>
+<code>escape</code> 只有 0.012，而这一帧除「掉头撞脖子」外<strong>有 3 个不致死方向</strong>（向下/向左/向右，只有向上是 <code>reverse</code>）—— noul 问的就是
+「当前是否至少存在一个不会立刻致死的方向」，<strong>它稳定答错而不是保守</strong>（同一条结论在下方「七组对照」的读数里再出现一次），所以不能当「是否已困死」的活性门。<br>
+模型这里选「向左」恰好落在 <code>feasible()</code> 的唯一成员上，所以没有接管 —— 反过来看：护栏此时其实只有一个合法答案，模型的投票不改变任何事。</p>
+</div>
+<div class="paragraph">
+<p><strong>非 TTY 时默认不画盘</strong>（避免把 ANSI 灌进日志），要留档走 <code>--view</code>：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">./laya-local.sh snake --view --fps 20 &gt; .tmp/snake_frames.ansi   # 本机实测：3023 B、1 次 \x1b[2J、8 次 \x1b[H
+less -R .tmp/snake_frames.ansi                                    # 逐帧回看（/usr/bin/less 能解 ANSI）</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>想在<strong>无 tty 的调用方</strong>（CI、agent、<code>bash -c</code>）里也让它自己判定为真终端，就得起伪终端。下面这段在本机 zsh 原样跑通过
+（子进程 <code>isatty()</code> 为真 → 8 帧棋盘落进 <code>.tmp/pty.log</code>，退出码 0）：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">python3 - ./laya-local.sh snake --fps 20 --max-steps 20 --goal 2 &lt;&lt;'PY' &gt; .tmp/pty.log
+import os, pty, sys
+
+cmd = sys.argv[1:]
+pid, fd = pty.fork()
+if pid == 0:
+    os.execvp(cmd[0], cmd)
+while True:
+    try:
+        chunk = os.read(fd, 65536)
+    except OSError:
+        break
+    if not chunk:
+        break
+    sys.stdout.buffer.write(chunk)
+    sys.stdout.buffer.flush()
+os.waitpid(pid, 0)
+PY</code></pre>
+</div>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<div class="title">Warning</div>
+</td>
+<td class="content">
+<code>script -q .tmp/pty.log ./laya-local.sh snake</code> 这条<strong>需要真实控制终端</strong>。无 tty 时它会直接报
+<code>script: tcgetattr/ioctl: Operation not supported on socket</code> 并留下 0 字节文件 —— 本文档早前写的「本机实测过 19 帧」
+在当前执行环境里无法复现，已撤回，改用上面的 <code>pty.fork()</code>。
+</td>
+</tr>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_把某一帧发成_httprouter_predict_的等价线协议">把某一帧发成 HTTP（<code>Router.predict</code> 的等价线协议）</h3>
+<div class="paragraph">
+<p><code>snake.py</code> <strong>不调 HTTP</strong>：它 <code>from laya import Router</code>（<a href="snake.py"><code>snake.py:544</code></a>）、起一个常驻实例
+（<code>Router(device=&#8230;&#8203;, preload=True, max_loaded=2)</code>，snake.py:546），每 tick 只有一句
+<code>router.predict(state, questions)["answers"]</code>（snake.py:366）。但这两个入参与 <code>POST /v1/systemone</code>
+<strong>完全同构</strong>（<code>state</code> 给 object 也吃：服务端 <code>laya.common.serialize_state</code> 先 <code>json.dumps</code> 再 tokenize，见上文
+<a href="#_请求体能放哪些字段">请求体字段那节</a>），所以想看「护栏为什么在这帧推翻模型」不必跑游戏，把那一帧原样发出去即可。</p>
+</div>
+<div class="paragraph">
+<p>本机实测（下文所有数字都来自这一串命令）：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">./laya-local.sh serve mps 8009                 # laya-serve 不接受命令行参数，设备/端口全走 LAYA_* 环境变量
+
+.venv/bin/python - &lt;&lt;'PY' &gt; .tmp/payload.json   # 用 snake.py 自己的构造函数生成 payload，保证与实机逐字段一致
+import json, random, sys
+sys.path.insert(0, ".")
+import snake as S
+
+g = S.Game(12, 8, random.Random(7))                        # 上面「画面长这样」那一帧：step 6 走完的局面
+g.snake, g.food, g.dir, g.score, g.steps = [(5, 4), (5, 3), (4, 3)], (2, 3), "down", 1, 6
+print(json.dumps({"state": S.build_state(g, "zh"),
+                  "questions": S.build_questions(g, "zh", hints=False, geo=False)},
+                 ensure_ascii=False, indent=2))
+PY
+
+curl -sS -o .tmp/resp.json -D .tmp/resp.headers.txt http://127.0.0.1:8009/v1/systemone \
+  -H 'content-type: application/json' --data-binary @.tmp/payload.json
+grep -i '^x-inference' .tmp/resp.headers.txt        # 延迟在响应头里；别用 -D - 接 jq（响应头会混进 stdout 把 jq 打断）
+jq '{routing: .routing.model, move: .answers.move, escape: .answers.escape.noul, usage}' .tmp/resp.json</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Request（结构就是 <code>.tmp/payload.json</code>；<code>//</code> 是讲解用注释，JSON 本身不带）：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-javascript hljs" data-lang="javascript">{
+  // 待决策原文。snake.py 给的是 object，服务端 json.dumps 成文本后进编码器；
+  // key（board/head/...）不参与语言判定，但会原样出现在 prompt 里
+  "state": {
+    "board":   "12x8 棋盘，列 x 从 0 到 11，行 y 从 0 到 7",
+    "head":    "蛇头在 (5,4)",
+    "food_at": "食物在 (2,3)",
+    "body":    "蛇身 3 节，紧贴蛇头的是 (5,3)",
+    "walls":   "距上边界 4 格，距下边界 3 格，距左边界 5 格，距右边界 6 格"
+    // --geo 时这里多两个 key：
+    //   "grid": "棋盘逐行（# 蛇身，H 蛇头，f 食物，. 空格）：\n...\n..f.##......\n.....H......\n...",
+    //   "path": "到食物最短路长 4 步"
+  },
+
+  // qid -&gt; 问题定义。qid 只是回包里的键名（模型看不到），这里一个是动作、一个是活性问句
+  "questions": {
+    "move": {
+      "type": "choice",                            // 四选一：返回 choice + 每个选项的概率
+      "instructions": "蛇下一步往哪个方向走？",      // 问题本体，必填（少了 -&gt; 422）
+      "criteria": {                                // 选项 -&gt; 该选项的*描述*
+        "向上": null,                              // null = 只给标签不给描述（默认形态，实测 200）
+        "向下": null,
+        "向左": null,                              // --hints/--geo 改的就是这些值：字符串（嵌套 object 也行，会被转成紧凑 JSON）
+        "向右": null
+        // --hints 时四个值（"可走" 后跟的距离是*曼哈顿*）：
+        //   "向上": "向上：掉头撞脖子，立刻致死"
+        //   "向下": "向下：可走，距食物 5 格"
+        //   "向左": "向左：可走，距食物 3 格"
+        //   "向右": "向右：可走，距食物 5 格"
+        // --geo 时四个值（距离换成真 BFS，语气改成「是不是最短首步 / 多绕几步」）：
+        //   "向上": "向上：掉头撞脖子，立刻致死"
+        //   "向下": "向下：要多走 2 步，走完后还剩 92 个空格"
+        //   "向左": "向左：最短路径首步，走完后还剩 92 个空格"
+        //   "向右": "向右：要多走 4 步，走完后还剩 92 个空格"
+        // ⚠️ 两档只有一行相同（致死那句，因为都先问 g.fatal()），别当成「--geo = --hints + 剩余空格」：
+        //    同一帧上两种距离口径直接打架 —— 向右 曼哈顿 5 格（看着和向下并列最近），真 BFS 却要走 7 步（多绕 4 步）。
+        // ⚠️ "92 个空格" 是 free_after() 的洪泛可达格数（snake.py:174，把整条身含尾巴都算占位、不含新蛇头自己），
+        //    此刻棋盘真实空闲是 93 格（96 − 3）。且这一帧三个方向同为 92 不是笔误：12×8 的空盘上短蛇必然填满可达区，
+        //    实测 seed 7 用可行集首步推进的前 79 帧该数恒无区分度，要到 step 138（蛇长 18）才拉开成 17 vs 59。
+        //    也就是说「剩余空格」这一维在开局到中期是零信息量常量，--geo 真正起作用的是 grid + 最短路径/绕步。
+      }
+    },
+    "escape": {
+      "type": "noul",                              // 二元判定：只回 P(yes)
+      "instructions": "当前是否至少存在一个不会立刻致死的方向？"
+      // noul 的 criteria / labels 都可选，只改措辞，返回的 noul 恒为 P(true)
+    }
+  }
+
+  // "model" 在 python 侧可省 -&gt; 由 Router 按脚本份额自动派发；
+  // ⚠️ ollaya 侧 model 与 questions 都必填（缺任一 422），且只回 confidence、不回 answer_confidence
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Response（同一帧的实测原文）：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-javascript hljs" data-lang="javascript">{
+  "model": "laya-rl-agent",        // 对外报的已发布 id，*不是*实际落点 —— 用了哪个 checkpoint 只看 routing.model
+  "answers": {
+    "move": {
+      "type": "choice",
+      "choice": "向左",                            // 分布的 argmax
+      "probabilities": {                          // 和为 1；四个选项均匀时每项 0.25
+        "向上": 0.268, "向下": 0.2236, "向左": 0.3386, "向右": 0.1698
+      },
+      "confidence": 0.0221,                       // 1 − 归一化熵：越接近均匀越趋 0，即「模型没有信息」
+      "answer_confidence": 0.3386,                // top-1 的概率本身 —— 门控看这个，别看上面那个
+      "action": { "act_probability": 1.0 }        // 独立的 act 头（该出手还是弃权），与方向分布无关
+    },
+    "escape": {
+      "type": "noul",
+      "noul": 0.0121,                             // P(yes)。这一帧有 3 个不致死方向 -&gt; 稳定答错，不是保守
+      "confidence": 0.9879,
+      "answer_confidence": 0.9879,                // 0.99 的信度配一个错答案：这就是「别拿 noul 当活性门」的原始证据
+      "action": { "act_probability": 1.0 }
+    }
+  },
+  "usage": {
+    "input_tokens": 279,                          // 整段 prompt（state + 题目 + 选项）；同一帧加 --geo 实测涨到 509
+    "output_tokens": 0                            // 恒 0：一次前向、零解码
+  },
+  "routing": {
+    "model": "multilingual",                      // --lang zh 必落这里
+    "repo": "convaiinnovations/laya/multilingual",
+    "reason": "non-Latin script (han, 93% of letters); the English checkpoint cannot read it",
+    "detection": {                                // 判定细节（蛇这一帧只用来确认「为什么换 checkpoint」）
+      "script": "han",
+      "script_profile": { "latin": 0.0652, "han": 0.9348 },  // 按*字母*的脚本份额，不看语言
+      "language": null, "language_undecided": true,           // 恒不判语种 -&gt; laya-evals --slice language 对中文是空切片
+      "is_english": false, "diacritic_rate": 0.0,
+      "non_latin_fraction": 0.9348, "mixed_segment": null
+    },
+    "workflow": null
+  }
+}
+// 响应头（不在 body 里）：x-inference-time-ms: 172.88 / server-timing: inference;dur=172.88</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>这些字段在 snake.py 里落到哪：</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">返回里的位置</th>
+<th class="tableblock halign-left valign-top">snake.py 落点</th>
+<th class="tableblock halign-left valign-top">判据与用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>.answers.move.probabilities</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ranked</code>（snake.py:371）→ <code>top</code>（372）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>只用它的排序</strong>，不读概率值；<code>g.fatal(top)</code> 为真就 <code>model_fatal++</code>（373-374）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>.answers.move.choice</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">不上屏</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">与 <code>top</code> 同源，<code>--policy guard</code> <strong>从不直接采用</strong>：先算 <code>feasible()</code>，按 <code>ranked</code> 顺序取第一个落在集合里的方向（378-390）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">上面那一步的分歧</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>overrides++</code> + HUD 的 <code>接管(模型选 X)</code>（391-393）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">这帧 <code>feasible()</code> 只有 <code>["left"]</code>，模型恰好也选向左 → 无接管；换 <code>--geo</code> 实测模型改选「向下」→ 被接管</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>.answers.move.answer_confidence</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ans_conf</code>（368）→ HUD + <code>mean_conf</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">门控用的就是它；0.33 这种读数离均匀的 0.25 只差一点，≈ 无信息</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>.answers.escape.noul</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>escape</code>（369）→ <strong>只进 HUD</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">代码里不参与任何判定，留着就是为了复现「noul 稳定答错」</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>.usage.input_tokens</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">不进指标</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">279 → 509（<code>--geo</code>），这就是 <code>--geo</code> 每步 41 ms → 69 ms 的来源</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>.routing.model</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">不进指标</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--lang zh</code> 恒 <code>multilingual</code>；要可复现就显式 pin，别靠份额判定</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>⚠️ 三条实测口径：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>数值可复现、耗时不可复现</strong>：同一 payload 连打三次，<code>probabilities</code> 与 <code>choice</code> 逐字段一致（这类模型无采样），
+但 <code>x-inference-time-ms</code> 是 <strong>418 / 678 / 173<strong> ms —— 首帧含权重加载，之后仍抖到 3 倍，</strong>别拿单次 HTTP 延迟当稳态</strong>，
+每步成本以 <code>--games</code> 批量的 p50 为准。</p>
+</li>
+<li>
+<p><code>criteria</code> 的<strong>值</strong>可以是 <code>null</code>（实测 200，就是 snake.py 的默认形态：只给标签不给描述），给字符串就是该选项的描述，
+给 object / 数字也不报错（<code>laya.common.render_criterion</code> 转成紧凑 JSON）。被 422 拒的是 <code>criteria</code> <strong>整体</strong>：
+给 <code>null</code> &#8594; <code>takes 'criteria' as a dict of label &#8594; description, or a list of &#8230;&#8203;</code>，给 <code>[]</code> &#8594; <code>needs at least one criterion</code>。</p>
+</li>
+<li>
+<p>这一节全部按 python <code>laya-serve</code> 的口径；换 <a href="ollaya.adoc">ollaya</a> 运行时后 <code>model</code>/<code>questions</code> 都必填、
+回包只有 <code>confidence</code>（没有 <code>answer_confidence</code>）、且 <code>--geo</code> 这类字段名不变但阈值要重标。</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_护栏那一帧到底做了什么_policy_guard_一次投影">护栏那一帧到底做了什么（<code>--policy guard</code> = 一次投影）</h3>
+<div class="paragraph">
+<p><code>--help</code> 原文里那句「guard = 确定性层先算可行集、模型只在集合内按概率投票（集合空才判困死）」展开就是七步，
+行号见 <a href="snake.py"><code>snake.py</code></a> 的 <code>play()</code>：</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>前向一次拿 <code>answers</code>（<code>router.predict</code>，366）。<code>answer_confidence</code> 与 <code>escape</code> 只记账不决策（368-369）——
+<strong>护栏不看信度门槛</strong>，低到 0.29 也照用它的排序。</p>
+</li>
+<li>
+<p>把四个标签按概率降序排成 <code>ranked</code>（371），<code>top = ranked[0]</code>（372）。</p>
+</li>
+<li>
+<p><code>g.fatal(top)</code> 为真则 <code>model_fatal++</code>（373-374）。⚠️ 这纯粹是<strong>统计指标</strong>，<code>guard</code> 不据此改判；只有 <code>--policy model</code> 才会因它撞死。</p>
+</li>
+<li>
+<p><code>--policy model</code> 到这里就 <code>d = top</code>（376），没有后面；其余策略继续。</p>
+</li>
+<li>
+<p>算 <code>pool = feasible(g)</code>（378）。三层回退判据见 <code>snake.py:196-218</code> 的 docstring：
+最短路径首步且 <code>剩余空格 &gt;= 蛇长</code> → 否则在保住蛇长的合法步里按 <code>(离尾巴距离, -剩余空格)</code> 排 → 全都保不住就沿自己尾巴走。</p>
+</li>
+<li>
+<p><code>pool</code> 为空 → <code>trapped++</code>、<code>alive=False</code>、当场终局（379-382）。⚠️ 口径比「四个方向都致死」严：
+合法方向可能还剩一两个，只是走完就把自己的活动区封死，同样判困死。</p>
+</li>
+<li>
+<p>按 <code>ranked</code> 顺序取<strong>第一个 ∈ <code>pool</code></strong> 的方向（383-388），整条 <code>ranked</code> 都不在 <code>pool</code> 里才回落 <code>pool[0]</code>（389-390，实测未触发过）；
+只要 <code>d != top</code> 就 <code>overrides++</code>，HUD 追加一句 <code>接管(模型选 X)</code>（391-393）。<strong>接管率的唯一来源就是这里。</strong></p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>也就是说：模型对 guard 的全部贡献是<strong>四个方向的一个偏序</strong>，护栏只问「你排最靠前的那个还没被封死的方向是哪个」。
+概率数值本身、<code>confidence</code>、<code>escape</code> 全都不进决策。</p>
+</div>
+<div class="paragraph">
+<p>逐帧实测（seed 7、12×8、默认形态无 <code>--hints</code> 无 <code>--geo</code>，局面按<strong>护栏实际采纳的方向</strong>推进 —— 即 <code>guard</code> 的真实走盘，不是 <code>greedy</code> 的可行集首步；取前 9 帧；
+探针 <code>.tmp/guard_demo.py</code>（未入库，逻辑就是把上面七步逐帧打印出来）。<code>step</code> 是走这一步<strong>之前</strong>的 <code>g.steps</code>，从 0 起，
+HUD 打的是 <code>step+1</code>；概率取 <code>probabilities</code>，四选项均匀 = 0.25）：</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 14.2857%;">
+<col style="width: 14.2857%;">
+<col style="width: 14.2857%;">
+<col style="width: 14.2857%;">
+<col style="width: 14.2857%;">
+<col style="width: 14.2857%;">
+<col style="width: 14.2858%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">step</th>
+<th class="tableblock halign-left valign-top">合法（不致死）</th>
+<th class="tableblock halign-left valign-top"><code>feasible()</code></th>
+<th class="tableblock halign-left valign-top">模型排序 top1→top3</th>
+<th class="tableblock halign-left valign-top"><code>answer_confidence</code></th>
+<th class="tableblock halign-left valign-top">guard 采纳</th>
+<th class="tableblock halign-left valign-top">接管</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向下,向右,向上</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向上,向右</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向左(.31)›向下(.28)›向右(.25)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.309</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向右</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">是｜不护栏当场撞死</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向下,向右,向上</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向上,向右</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向左(.29)›向下(.27)›向上(.23)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.291</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向上</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">是｜不护栏当场撞死</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向左,向右,向上</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向右</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向左(.31)›向下(.28)›向右(.22)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.311</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向右</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">是｜模型选的不致死，只是绕远</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向下,向右,向上</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向右</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向左(.37)›向右(.25)›向下(.24)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.367</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向右</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">是｜不护栏当场撞死</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向下,向右,向上</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向右</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向左(.33)›向下(.27)›向右(.25)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.329</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向右</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">是｜不护栏当场撞死</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向下,向右,向上</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向上,向下</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向左(.29)›向下(.25)›向右(.23)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.294</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向下</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">是｜不护栏当场撞死</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向下,向左,向右</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向左</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向左(.34)›向上(.27)›向下(.22)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.339</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向左</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">否</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向下,向左,向上</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向上,向左</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向左(.37)›向右(.26)›向下(.23)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.372</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向左</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">否</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向下,向左,向上</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向上,向左</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向左(.31)›向下(.26)›向上(.23)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.308</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">向左</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">否</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>读数（这三条才是这张表要给的）：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>接管 6/9 帧，其中 5 帧（step 0/1/3/4/5）若不设护栏当场撞死</strong> —— 这就是 <code>--policy model</code> 组「平均 1 步、第一帧就撞」的微观来源；
+唯一一帧「不致死也被接管」的是 step 2：那帧蛇头 (2,3)、食物 (5,3)、BFS 距离 3，模型 top-1「向左」不撞（<code>g.fatal</code> 为空），
+但走一步后到食物的 BFS 变成 6，而「向右」是 2（= 最短首步）—— 可行集分支①只收最短路径首步，于是只给出 <code>["right"]</code>，向左照样被否。
+这正是护栏判据比「只否致死方向」严的地方，也是接管率数字偏高的直接原因。</p>
+</li>
+<li>
+<p><strong>step 6 那一行就是上面「画面长这样」和 HTTP 小节的那一帧</strong>：同一条 <code>向左(0.3386)</code>、同一个 <code>ans_conf=0.339</code>、
+同一个「可行集只剩 <code>["left"]</code>」，三处数字互相对得上 —— 抓帧、payload、探针是同一条链路。</p>
+</li>
+<li>
+<p><strong>9 帧里 4 帧（step 2/3/4/6）可行集只有一个方向</strong>，此时模型的投票不改变任何事，护栏完全等价于规则。
+这就是下文 <code>greedy</code>（60 步）与 <code>guard</code>（64 步）同量级的结构性原因，不是模型开得差。</p>
+</li>
+<li>
+<p>零样本 top-1 <strong>九帧恒为「向左」</strong>，而 <code>answer_confidence</code> 全程 0.29–0.37（离均匀的 0.25 只差一点）。
+<strong>实测事实</strong>：它不随局面变；至于是「向左先验」还是标签偏置 —— 上文 <code>--geo</code> 那档同一帧的 top-1 会翻成「向下」，
+说明输出至少部分由<strong>文案</strong>驱动，不能当作模型识别出了方向（推断，未单独设计对照实验）。</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_七组对照_sweep_games_3_goal_8_max_steps_150_device_mpsseed_789langzh_走_multilingual">七组对照（<code>--sweep --games 3 --goal 8 --max-steps 150 --device mps</code>，seed 7/8/9，<code>lang=zh</code> 走 multilingual）</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 9.0909%;">
+<col style="width: 9.0909%;">
+<col style="width: 9.0909%;">
+<col style="width: 9.0909%;">
+<col style="width: 9.0909%;">
+<col style="width: 9.0909%;">
+<col style="width: 9.0909%;">
+<col style="width: 9.0909%;">
+<col style="width: 9.0909%;">
+<col style="width: 9.0909%;">
+<col style="width: 9.091%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">策略</th>
+<th class="tableblock halign-left valign-top"><code>--hints</code></th>
+<th class="tableblock halign-left valign-top"><code>--geo</code></th>
+<th class="tableblock halign-left valign-top">胜局</th>
+<th class="tableblock halign-left valign-top">平均分</th>
+<th class="tableblock halign-left valign-top">平均步数</th>
+<th class="tableblock halign-left valign-top">撞死</th>
+<th class="tableblock halign-left valign-top">模型选到致死</th>
+<th class="tableblock halign-left valign-top">护栏接管</th>
+<th class="tableblock halign-left valign-top">每步 p50 / p95</th>
+<th class="tableblock halign-left valign-top">前向次数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>model</code>（纯模型）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">关</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">关</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0/3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.00</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>1.0</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>3</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">——</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">38 ms / 173 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>model</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">开</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">关</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0/3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.00</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">11.0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">——</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">46 ms / 53 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">33</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>guard</code>（模型+护栏）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">关</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">关</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>3/3</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8.00</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">59.0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>0</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">64</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>123/177（70%）</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">38 ms / 40 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">177</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>guard</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">开</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">关</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>3/3</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8.00</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">56.3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">26</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">72/169（43%）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">47 ms / 51 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">169</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>guard</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">关</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>开</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>3/3</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8.00</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">57.0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>0</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">47/171（<strong>27%</strong>）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">69 ms / 79 ms</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">171</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>greedy</code>（不调模型）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">——</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">——</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>3/3</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8.00</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">59.3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">——</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">不计时</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>random</code>（只在合法方向里随机）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">——</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">——</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0/3</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.00</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">150.0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">——</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">不计时</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>⚠️ 这张表<strong>只有最后两列（p50 / p95）不可复现</strong>，前面每一列都是确定性的。2026-09-29 同参数整体重跑一遍（<code>--json .tmp/snake_sweep_recheck.json</code>）：
+七组的胜局/平均分/步数/撞死/选到致死/接管次数/前向次数<strong>逐位一致</strong>，只有耗时抖 —— <code>model</code> 无护栏那组 p95 从 173 ms 变 <strong>315 ms</strong>
+（它是第一组，冷启动摊到 3 次前向里），<code>guard</code> 三组 40 → 42 ms、<code>--geo</code> 组 79 → 75 ms。看档位差请读前几列，别读 ms。</p>
+</div>
+<div class="paragraph">
+<p>读数（都是本机实测，别当成通用结论）：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>零样本没有空间感</strong>：不加 <code>--hints</code> 时三局全部<strong>第一步就撞死</strong>（平均 1 步），且 <code>answer_confidence</code> 只有 0.31–0.37（4 选项的近均匀值）；
+<code>escape</code> 那个 noul 问「现在是否至少有一个不致死的方向」，实际有 3 个安全方向时它回 <code>0.009</code>。</p>
+</li>
+<li>
+<p><strong>把事实写进 criteria 能少犯错，也会让它开始看距离 —— 但那不是规划</strong>：<code>--hints</code> 打开后无护栏存活从 1 步 → 11 步，
+可两组 <code>model</code> 的赢局仍是 <strong>0/3</strong>。逐帧实测（seed 7、12×8、24 帧，探针 <code>.tmp/hints_detour.py</code>（未入库，<code>.tmp/</code> 已 gitignore）：
+<strong>局面由 <code>feasible()</code> 首步推进</strong>（保证蛇活着、三档在同一批局面可比），每帧只换 questions 的写法，读模型自己的 top-1）：
+默认形态下 top-1 <strong>致死 9/24（38%）</strong>、落在最短路径首步只有 <strong>5/24（21%）</strong>、平均距离增量 <strong>+1.33 步</strong>、<code>answer_confidence</code> 0.328；
+开 <code>--hints</code> 后致死 <strong>0/24</strong>、最短命中 <strong>13/24（54%）</strong>、距离增量 <strong>+0.33 步</strong>、<code>answer_confidence</code> 0.625；
+开 <code>--geo</code> 是 0/24、<strong>14/24（58%）</strong>、距离增量 <strong>-0.08 步</strong>（唯一压成负数的一档）。<br>
+结论要修正一句：<code>--hints</code> 不是「完全学不会绕路」—— 它确实让模型开始按「距食物 N 格」挑近路（21% → 54%），
+但<strong>仍有 11/24 帧绕远</strong>，最刺眼的是 step 1：<code>answer_confidence</code> 0.790（很自信）却把距离从 4 步走到 7 步。
+真正把平均距离增量压成负数（开始抄近路）的是 <code>--geo</code>。这些绕远的帧<strong>全部会被护栏否掉</strong> —— 那就是接管率的来源。</p>
+</li>
+<li>
+<p><strong>护栏是决定性的，但默认形态下模型基本没在开车</strong>：<code>guard</code> 三组 517 次前向<strong>一次都没撞死、一局没困死</strong>，全靠确定性可行集把致死与封死方向剔掉。
+代价要认：不加几何信息时 <strong>70%</strong> 的帧模型的话被推翻（<code>--hints</code> 压到 43%）。
+⚠️ <strong>接管率的口径改过</strong>：旧版护栏只否「致死方向」，现在要求「落在 <code>feasible()</code> 可行集内」，判据更严，
+<strong>跨版本别直接比这个数</strong>（旧表同参数下是 48%／16%，那是窄口径）。</p>
+</li>
+<li>
+<p><strong>给棋盘几何是把决策权还给模型的那一步</strong>：<code>--geo</code> 把逐行棋盘 + 最短路径/绕路/剩余空格写进 state 与 criteria 后，
+模型选到致死的次数 <strong>64 → 0<strong>、接管率 </strong>70% → 27%</strong>、<code>mean_conf</code> 0.351 → 0.512（赢局数不变，因为护栏本来就兜住了）。
+常见的那句「模型判断不了就交给规则」只能拿到「不撞死」这一层；要让模型真的做对选择，得把几何事实喂给它，而不是只换判据松紧。
+成本：每步 p50 <strong>38 → 69 ms</strong>（prompt 变长），仍在 <code>--fps 8</code> 的预算内。
+⚠️ 但<strong>别以为喂了几何模型就开得比规则好</strong>：同 seed 7、<code>--goal 7</code> 单局实测 <code>greedy</code>（可行集首步，不调模型）<strong>60 步</strong>、
+<code>guard</code> <strong>64 步</strong>、<code>guard --geo</code> <strong>58 步</strong> —— 三者同量级，可行集只保证「不死」，模型在集合里的投票基本仍是 tie-break，
+<code>--geo</code> 买到的是<strong>模型自己不再选死步</strong>（接管 49 → 17 帧），不是更短的路径。</p>
+</li>
+<li>
+<p><strong>确定性层自己也有回归数字</strong>：<code>greedy</code> 组走的是 <code>feasible()</code> 的首步，40 个 seed 上比旧的「曼哈顿就近」强一档。
+复现命令（不调模型，秒级出数）：<code>./laya-local.sh snake --policy greedy --games 40 --goal 30 --max-steps 1200</code>（最后一行给通关数、平均分、死因分布）。
+下表「改前」那列是把旧判据 <code>min(legal, key=曼哈顿)</code> 内联进 <code>.tmp/feas_tie.py</code>（未入库探针，不在 <code>snake.py</code> 里，<code>.tmp/</code> 已 gitignore）跑的；「改后」那列就是上面命令的当前输出：</p>
+</li>
+</ul>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">棋盘 / 目标</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">改前（曼哈顿就近）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">改后（<code>feasible()</code> 首步）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">12×8 <code>goal=7</code> cap 200</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">40/40，平均步数 47.8</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">40/40，平均步数 48.1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">12×8 <code>goal=20</code> cap 1200</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">28/40 平均分 18.77</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>36/40</strong> 平均分 19.77</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">12×8 <code>goal=30</code> cap 1200</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7/40 平均分 22.43</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>20/40</strong> 平均分 26.85</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">12×8 <code>goal=40</code> cap 1200</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0/40 平均分 22.90（最高 35）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0/40 平均分 <strong>28.45</strong>（最高 38）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">10×10 <code>goal=30</code> cap 1200</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8/40 平均分 21.43</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>21/40</strong> 平均分 26.77</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">14×10 <code>goal=40</code> cap 2000</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2/40 平均分 26.40</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>13/40</strong> 平均分 34.50</p></td>
+</tr>
+</tbody>
+</table>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>成本按 tick 算<strong>：mps 每步 p50 </strong>38–47 ms</strong>（<code>--geo</code> 69 ms），CPU 每步 p50 <strong>112 ms</strong>（本机单局 guard/CPU：91 步、47 次接管、约 10 s 跑完）。
+一局 150 tick ≈ <strong>6 s（mps）/ 17 s（CPU）</strong>，纯推理时间；<code>--fps 4</code> 的实时观看则被 sleep 主导。</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_用它验证什么改配置后的回归姿势">用它验证什么（改配置后的回归姿势）</h3>
+<div class="paragraph">
+<p><code>--sweep</code> 就是这条链路的最小回归：换了 checkpoint、调了 <code>temperature</code>、改了 prompt 写法，跑同一条命令比四列 ——
+<strong>胜局数、护栏接管率、每步 p50</strong>。⚠️ 接管率只在<strong>判据口径相同</strong>的版本之间可比（口径变更见上一节），
+跨口径要看的是「模型选到致死」那一列 —— <code>--geo</code> 把它打到 0，就说明模型自己已经会避开死步。
+<code>--json</code> 落盘的字段与上表一一对应，<code>jq '.[] | {policy, hints, geo, win_rate, model_fatal, overrides, p50_ms}' .tmp/snake_sweep.json</code> 直接 diff。
+确定性层（<code>feasible()</code>）自己的回归不看模型指标，跑 <code>--policy greedy --games 40</code>：三档棋盘比通关数与平均分 ——
+那一层没有任何模型成分，掉分一定是判据改坏了。</p>
+</div>
+<div class="paragraph">
+<p>⚠️ 三条口径限制，别看热闹就当 benchmark：七组对照的棋盘只有 12×8、<code>goal=8</code>、<code>max_steps=150</code>，<strong>3 局 × 7 组 = 21 局</strong>的样本量，
+胜负差异只能定性（上面那张 40 seed 的表才是给确定性层定量用的）；
+<code>random</code> 也带「只走合法方向」的下限护栏，所以它不是纯随机；
+<code>model</code> 组没有护栏，撞死即终局，平均分 0 是设计如此，不是 bug。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_全部开关_help_原文">全部开关（<code>--help</code> 原文）</h3>
+<div class="paragraph">
+<p><code>./laya-local.sh snake --help</code> <strong>不加载权重</strong>，随时可跑。原文如下（本机 <code>COLUMNS=100</code> 抓的；终端更窄时 argparse 会重排换行，内容不变）：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>usage: snake.py [-h] [--policy {model,guard,greedy,random}] [--hints] [--geo] [--lang {zh,en}]
+                [--width WIDTH] [--height HEIGHT] [--goal GOAL] [--max-steps MAX_STEPS]
+                [--seed SEED] [--games GAMES] [--sweep] [--fps FPS] [--no-view] [--view]
+                [--device DEVICE] [--json PATH]
+
+laya 驱动的贪吃蛇：实时观看或批量验证。决策来源由 --policy 决定，确定性可行集见 snake.py 里的 feasible()。
+
+options:
+  -h, --help            show this help message and exit
+  --policy {model,guard,greedy,random}
+                        决策来源：model = 纯模型零样本、无护栏（用来看真实水位，常第一帧撞死）；guard =
+                        确定性层先算可行集、模型只在集合内按概率投票（集合空才判困死）；greedy = 不调模型，直接走可行集第一个（判据回归基线）；random =
+                        只在合法方向里随机（下限基线）。默认 guard
+  --hints               把「哪个方向致死 + 到食物的曼哈顿距离」写进 4 选项的 criteria 描述。默认关（criteria 只有
+                        up/down/left/right 四个中性词）。24 帧实测：选到致死 9→0、走最短首步 5→13，仍有 11 帧绕远 ——
+                        会挑近的，不等于会规划
+  --geo                 补几何：state 里加逐行棋盘，criteria 改写成「这一步是否最短路径 / 绕几步 / 走完剩多少空格」，覆盖 --hints
+                        的写法。这是唯一能让模型自己避开死路的入口（代价：prompt 变长，每步更慢）
+  --lang {zh,en}        state 与问题的语言：zh 走 multilingual checkpoint（默认，本机实测可用），en 走
+                        english。路由只看脚本份额不看语言，混写时落点会变，要确定性就显式 pin
+  --width WIDTH         棋盘宽（默认 12）
+  --height HEIGHT       棋盘高（默认 8）；两数决定格子总数，蛇长逼近它就只能永远追尾
+  --goal GOAL           吃到几个算赢（默认 10）。决定 win=True 与死因 cause=goal 的分界
+  --max-steps MAX_STEPS
+                        单局步数上限（默认 200），到点记 cause=timeout。「卡在某个分数不动」就是这一档，判因必须看 cause 而不是只看分数
+  --seed SEED           随机种子（默认 7），--games N 时跑 seed..seed+N-1
+  --games GAMES         局数（默认 1）；&gt;1 自动关画面、逐局一行并在末尾打汇总（通关数/平均分/死因分布）
+  --sweep               七组对照（model / guard 各带 --hints，加 guard×--geo、greedy、random 基线），同一批 seed，产出
+                        README 那张表（默认关）
+  --fps FPS             实时模式的帧率（默认 4.0）。观看时的墙钟由 sleep 主导，与推理耗时无关 —— 测每步成本请配 --games 批量跑
+  --no-view             不画棋盘，只打每步一行（日志友好）
+  --view                强制画棋盘（默认：单局且在真 TTY 里才画；非 TTY 要存档就加这个再重定向）
+  --device DEVICE       前向用的 torch device，如 cpu / mps / cuda:0（默认取环境变量 LAYA_DEMO_DEVICE，未设则
+                        mps）。本机实测 mps p50 约 40 ms、cpu 约 112 ms
+  --json PATH           把每局指标写成 JSON（字段与 README 表列一一对应，含 model_fatal / overrides / trapped /
+                        mean_conf）。默认不写
+
+推荐用法（默认已是 guard / zh / mps，不写任何 flag 就是「看一局」）:
+
+  ./laya-local.sh snake --geo                              让模型自己避开死路（接管率最低，看这个）
+  ./laya-local.sh snake --fps 8 --goal 3                   快速看一局
+  ./laya-local.sh snake --policy model                     零样本真实水位：默认第一帧就撞死，不是 bug
+  ./laya-local.sh snake --view --fps 20 &gt; .tmp/f.ansi      无 TTY 也要留画面存档（less -R 逐帧看）
+  ./laya-local.sh snake --sweep --games 3 --goal 8 \
+      --max-steps 150 --json .tmp/snake_sweep.json         七组对照，README 那张表的出处
+  ./laya-local.sh snake --policy greedy --games 40 \
+      --goal 30 --max-steps 1200                           只回归确定性判据（不调模型，秒级出数）
+
+只有 --policy model/guard 与 --sweep 会加载权重；--help / greedy / random 随时可跑。</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>默认值一览与选型（<code>--policy</code> 的四个候选值是这条链路的重点，其余按意图挑）：</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">开关</th>
+<th class="tableblock halign-left valign-top">候选值（<strong>默认</strong>）</th>
+<th class="tableblock halign-left valign-top">选型：什么时候用哪个</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--policy</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>model</code> / <code>guard</code> / <code>greedy</code> / <code>random</code>（<strong><code>guard</code></strong>）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>model</code> 只给「零样本裸奔」的真实水位（本机 <code>--goal 8</code> 三局全部第一步撞死）；<code>guard</code> 是能赢的那档；
+  <code>greedy</code> 把模型摘掉，专测确定性判据本身；<code>random</code> 是下限基线，用来证明前三者的差不是运气。
+  <code>guard</code> 那档的投影规则与逐帧实测表，见 <a href="#_护栏那一帧到底做了什么_policy_guard_一次投影">护栏那一帧到底做了什么</a></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--hints</code> / <code>--geo</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">都是开关，默认<strong>都关</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--hints</code> 只写「致死 + 曼哈顿距离」文字事实；<code>--geo</code> 写「逐行棋盘 + 最短路径/绕路/剩余空格」。
+  两者同开时 <code>--geo</code> 的 criteria 写法覆盖 <code>--hints</code>。<strong>要模型少被推翻就加 <code>--geo</code>，不是加 <code>--hints</code></strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--lang</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>zh</code> / <code>en</code>（<strong><code>zh</code></strong>）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>zh</code> 走 multilingual、<code>en</code> 走 english checkpoint。混写 state 时落点由脚本份额决定，两侧阈值还不一样（见 <a href="ollaya.adoc">ollaya 那篇</a>）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--width</code> × <code>--height</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">任意整数（<strong>12 × 8</strong>）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">判据回归建议 ≥10×8；棋盘越小越早进不了「吃一口」的稳态，4×3 上会长时间只追尾不涨分</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--goal</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">任意整数（<strong>10</strong>）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">短局（≤7）测不出追尾分支；≥30 才区分得出排序判据的好坏</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--max-steps</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">任意整数（<strong>200</strong>）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">到点记 <code>cause=timeout</code>。⚠️ 判「卡死」看这个 cause，不要只看分数</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--seed</code> / <code>--games</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">任意整数（<strong>7</strong> / <strong>1</strong>）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--games N</code> 跑 seed..seed+N-1。单局结论不稳，<strong>要差值就 ≥40 局</strong>（tie-break 摆动实测见七组对照那节）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--sweep</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">开关（默认关）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">一条命令重跑七组对照，替代逐组手敲</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--fps</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">浮点（<strong>4.0</strong>）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">只影响观看节奏；<code>--games &gt;1</code> 时不生效（自动无画面）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--view</code> / <code>--no-view</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">开关（默认按 TTY 自判）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">非 TTY（CI、agent、<code>bash -c</code>）要留画面就 <code>--view</code> 再重定向；只想看每步一行就 <code>--no-view</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--device</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>cpu</code> / <code>mps</code> / <code>cuda:&lt;n&gt;</code>（<strong><code>LAYA_DEMO_DEVICE</code>，未设则 <code>mps</code></strong>）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">每步 p50 本机 mps 约 40 ms、cpu 约 112 ms。<code>greedy</code>/<code>random</code>/<code>--help</code> 不会加载权重，与它无关</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>--json</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">路径（默认不写）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">落 <code>.tmp/</code>（已 gitignore）。字段就是上面两张表的列，用来跨提交 diff</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_laya_支持中文吗">laya 支持中文吗</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>支持，但<strong>不是靠 <code>english</code> 那个 checkpoint</strong>。本机实测（python 与 <a href="ollaya.adoc">ollaya</a> 两条运行时都对）：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>路由按<strong>脚本</strong>分流，<strong>阈值不是 100%</strong>：理由串里的百分比是按实际份额填的，全中文时才是 100%<br>
+<code>"non-Latin script (han, 100% of letters); the English checkpoint cannot read it"</code>。<br>
+本机实测 python 侧的切换线在<strong>非拉丁份额 ≈0.2</strong>：<code>"我的订单被扣了两次 chargedtwiceplsr"</code>（han 占字母 36%）端到端实测已派 <code>multilingual</code>；
+23% 那一档是判定层（<code>laya.lang.analyse()</code> → <code>script=han</code> / <code>is_english=false</code>）给出的结论，端到端未单独复跑。
+源码里的判据是 <code>NON_LATIN_FRACTION = 0.2</code>，或 <code>≥0.1</code> 且有 ≥10 个非拉丁字母（<code>laya/lang.py</code>）。<br>
+简体、繁体（「請退款，重複扣款了」）走同一条路。<br>
+<code>./laya-local.sh route "信用卡上有两笔重复扣款，请尽快退款"</code><br>
+⚠️ <strong>ollaya 侧不是这条阈值</strong>（实测要 han 占字母多数 &gt;0.5 才切），所以份额 0.2–0.5 的混写 state 换运行时<strong>会换 checkpoint</strong>，
+详见 <a href="ollaya.adoc">ollaya.adoc 的「混写 state 的路由阈值」</a>。</p>
+</li>
+<li>
+<p>答题实测：<code>./laya-local.sh ask "鞋子两周后才到且尺码不对，另外我信用卡上有两笔重复扣款，请尽快退款"</code> →<br>
+<code>dept=billing</code>(0.892) / <code>urgent</code> noul 0.0518 / <code>angry</code> score 0.9513，<code>routing.model=multilingual</code>，<code>input_tokens 221</code>、<code>output_tokens 0</code>。</p>
+</li>
+<li>
+<p>中英混写不影响 top-1：同一句中文 state，问题（<code>instructions</code> + <code>criteria</code>）写成中文得 <code>billing</code> 0.998，写成英文得 <code>billing</code> 1.0（<code>urgent</code> 两边都判 0）。<strong>但换标签命名会挪概率</strong>，见 <a href="#_换套标签命名概率分布会变但不能当结论翻转用">上面「换套标签命名」那节</a>。</p>
+</li>
+<li>
+<p>上面那张 <code>zh</code> / <code>en</code> 分片里 <strong><code>zh</code> 的 choice 反而全对（1.0）、<code>en</code> 只有 0.6667</strong>——6 条样本太小，只能说明「中文这条链路没退化」，不能当中英能力对比的结论。</p>
+</li>
+<li>
+<p>真正的短板与语言无关：<code>noul</code>（要不要紧急）两种语言都 0.6667，<strong>最自信的那次答错恰好是中文用例</strong>（<code>P(urgent)=0.0057</code>、<code>answer_confidence=0.9943</code>，标注是 true）。门控只看 <code>answer_confidence</code>、确定性护栏不能省，这条对中文更成立。</p>
+</li>
+<li>
+<p>不要<strong>强制</strong> <code>--model english</code> 吃中文：实测仍能出答案（<code>billing</code> p=0.677）但伴随<br>
+<code>RuntimeWarning: this checkpoint ships invalid temperatures &#8230;&#8203; Treat confidence from the affected entries as uncalibrated</code><br>
+——数值不可信，别当证据用。</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_坑都是实测踩出来的">坑（都是实测踩出来的）</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_laya_serve_help_不是打印帮助是把服务起起来"><code>laya-serve --help</code> 不是打印帮助，是把服务起起来</h3>
+<div class="paragraph">
+<p><code>laya.serve:main</code> <strong>没有 argparse</strong>，未知参数被静默忽略。实测
+<code>laya-serve --version</code> 的结果是直接绑上默认的 <strong><code>0.0.0.0:8000</code></strong> 并开始预加载权重——
+不是打印版本后退出。想验证命令是否存在，用上文的 <code>ls .venv/bin</code> / <code>head -1</code>，别裸跑。</p>
+</div>
+<div class="paragraph">
+<p><code>LAYA_HOST</code> 默认值是 <code>0.0.0.0</code>（全网卡监听），所以误起的那次真的把 8000 暴露到了局域网；
+本机 demo 每次都显式带 <code>LAYA_HOST=127.0.0.1</code>。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_python_版本">Python 版本</h3>
+<div class="paragraph">
+<p>homebrew <code>python3</code> 是 3.14，torch 没有 3.14 wheel，<code>pip install laya</code> 必挂。固定 <code>uv venv --python 3.12</code>。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_短名不能喂给_laya_load">短名不能喂给 <code>laya.load()</code></h3>
+<div class="paragraph">
+<p><code>load("multilingual")</code> 会被当成 HF repo id 打过去 → <code>401 RepositoryNotFound</code>。
+短名只有 <code>Router</code> 认；要拿 Agent 实例就走 <code>Router(device=&#8230;&#8203;, preload=["multilingual"])</code>。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_温度告警">温度告警</h3>
+<div class="paragraph">
+<p>加载 <code>laya-rl-agent</code> 时会 warn：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>RuntimeWarning: laya: this checkpoint ships invalid temperatures or values outside [0.5, 5];
+using choice:11+=0.10058280825614929 -&gt; 0.5. Treat confidence from the affected entries as uncalibrated.</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>意思是 <strong>11 个以上选项的 <code>choice</code> 那一档的校准是坏的</strong>。选项数超过 10 时别信 <code>confidence</code>。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_门控用_answer_confidence不要用_confidence">门控用 <code>answer_confidence</code>，不要用 <code>confidence</code></h3>
+<div class="paragraph">
+<p><code>confidence</code> 是 1−归一化熵，和 Jev 的 <code>(n·p_max−1)/(n−1)</code> <strong>不可互换</strong>；
+<code>answer_confidence</code> 才是选中项的概率，校准指标（<code>laya-evals</code> 内部算 ECE 用的也是它）必须用它。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_换套标签命名概率分布会变但不能当结论翻转用">换套标签命名，概率分布会变（但不能当"结论翻转"用）</h3>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<div class="title">Warning</div>
+</td>
+<td class="content">
+下面这组数字来自<strong>手写的合成 state 文本探针</strong>（把棋盘描述拼成 dict 直接喂 <code>Router.predict</code>），
+<strong>不是</strong>对局日志 —— 它只验证「同一份事实换个标签名，概率会变」这一件事。真跑贪吃蛇（每 tick 一次真前向）的实测在
+<a href="#_贪吃蛇每一步真的调一次_laya">贪吃蛇那节</a>，那边的结论跟这组数字无关，别互相引证据。
+可复现脚本：<a href="probe_state_labels.py"><code>probe_state_labels.py</code></a>。state 原文（路由到 <code>multilingual</code>）：
+</td>
+</tr>
+</table>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">state = {
+  "board":  "24x16 棋盘，蛇头 (12,8)，蛇身向左延伸 6 格",
+  "food":   "食物在 (18,8)，右侧 6 格，同一行",
+  "walls":  "上边界距离 8 格，下边界 8 格，左边界 12 格，右边界 6 格",
+  "note":   "蛇身右侧两格处有一段回折的身体"
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>只换 <code>criteria</code> 的 key 命名（<code>A/B/C/D</code> 与四个方向一一映射，描述文本完全相同）：</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">标签写法</th>
+<th class="tableblock halign-left valign-top">top-1</th>
+<th class="tableblock halign-left valign-top"><code>answer_confidence</code></th>
+<th class="tableblock halign-left valign-top">分布</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">语义名 <code>up/down/left/right</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>down</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.4694</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">up 0.2758 / <strong>down 0.4694</strong> / left 0.1408 / right 0.1140</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">不透明 <code>A/B/C/D</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>B</code>（=down）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.3454</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A 0.2742 / <strong>B 0.3454</strong> / C 0.1984 / D 0.1821</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">语义名 + 描述全留空</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>down</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0.4194</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">up 0.0797 / <strong>down 0.4194</strong> / left 0.1564 / <strong>right 0.3444</strong></p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>两点实测结论：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>换标签命名<strong>没有</strong>改变 top-1 的语义（三次都是 down），但把 <code>answer_confidence</code> 从 0.4694 压到 0.3454、
+归一化熵 <code>confidence</code> 从 0.110 压到 <strong>0.024</strong>。所以标签不是无害的命名，但也不要拿它当"改个名就能翻盘"的手段。</p>
+</li>
+<li>
+<p><strong>模型答错了</strong>：食物在正右方，<code>right</code> 却只有 0.1140，三次全部选 <code>down</code>。
+描述留空时 <code>right</code> 反而涨到 0.3444 —— 说明判别更多来自<strong>选项词的字面</strong>，不是 state 里的坐标。
+想要这种几何题答对，得微调 —— 但<strong>必须自带「坐标 &#8594; 方向」标签的数据</strong>，按官方那份 <code>typed-decisions</code> 原样微调不解决这件事
+（它 1200 条全是业务工单，见 <a href="#_贪吃蛇要不要按这个_notebook_微调本机结论不要">下面「要不要按 notebook 微调」那节</a>）；
+裸零样本只能当"能用但不可信"的基线。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>扫过的两组无关变量（结论：<strong>数值完全一致</strong>，差异只可能来自 state 文本本身）：
+<code>device</code> 取 <code>mps</code> / <code>cpu</code> 六种组合逐位相同；一次请求里放 1 问还是 3 问（<code>move</code> + <code>risk</code> + <code>food</code>）也逐位相同。</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<div class="title">Note</div>
+</td>
+<td class="content">
+本节早前一版写过 <code>left 0.6733 / D 0.3263 / left 0.5572</code> 并据此断言"结论会翻转"，
+<strong>那组数字无法复现</strong>（当时没记录 state 原文，且上表的变量扫描排除了设备与打包数的影响），已按可复现脚本的实测值替换。
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_别裸用零样本">别裸用零样本</h3>
+<div class="paragraph">
+<p>上面 <code>evals</code> 里错的两条 <code>urgent</code> 恰好都是"重复扣款今天就要退""线上 500 已阻塞三个客户"，
+模型给的 P(urgent) 是 <strong>0.0073<strong> 和 </strong>0.2843<strong> —— 前者是</strong>自信地答错</strong>（<code>answer_confidence</code> 0.9927）。
+这正是 Laya 榜单 Intelligence 36.13 的来源：它是"待专用化的快速底座"，不是零样本决策引擎。
+<strong>工程结论：确定性代码必须持有世界状态、合法动作集与阈值，模型每步只回答一个窄问题，且低 <code>answer_confidence</code> 要走护栏兜底。</strong></p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_纯布尔词做标签会退化">纯布尔词做标签会退化</h3>
+<div class="paragraph">
+<p><code>true</code>/<code>false</code>/<code>yes</code>/<code>no</code> 这类词在 option marker 上有捷径，用有业务含义的档位名。</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_ollama_跑不了_laya">Ollama 跑不了 Laya</h3>
+<div class="paragraph">
+<p>Ollama/llama.cpp 的运行时是自回归解码器，架构表里没有 encoder+决策头；
+HF 上那个 repo 只有 <code>model.safetensors</code> + <code>rl_agent_config.json</code>，<strong>没有 GGUF</strong>。<code>ollama pull laya</code> 这条路不存在。
+Mac 上想要常驻服务就用 <code>LAYA_DEVICE=mps laya-serve</code>，或 <a href="ollaya.adoc">ollaya</a>（Rust + ONNX Runtime，
+<code>ollaya run laya</code> 一条命令起，见 <a href="ollaya.adoc">ollaya.adoc</a>）、
+<a href="https://github.com/afshinm/laya-mps">laya-mps</a>、<a href="https://github.com/0xBakeer/arbiter">arbiter</a>（Apple Silicon / NVIDIA）。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_纯_cpu_边缘部署onnx_int8">纯 CPU / 边缘部署：ONNX INT8</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>pip install "laya[onnx]"</code> 提供 <code>laya.onnx_agent.ONNXAgent</code>（走 onnxruntime <code>CPUExecutionProvider</code>，可配 <code>intra_op_num_threads</code>），
+入口方法是 <code>system_one(state, questions)</code>。量化图要自己导 —— <strong><code>scripts/export_onnx.py</code> 只在源码仓里，wheel 不带</strong>：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">./laya-local.sh onnx        # 抓 export_onnx.py → 导 fp32 + INT8 → 逐图计时（产物默认在 ~/.cache/laya-demo/onnx）</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>手工等价：</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-shell hljs" data-lang="shell">curl -fsSL -o export_onnx.py https://raw.githubusercontent.com/NandhaKishorM/laya/main/scripts/export_onnx.py
+python export_onnx.py --model convaiinnovations/laya --output laya.onnx --quantize</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">from laya.onnx_agent import ONNXAgent
+agent = ONNXAgent("convaiinnovations/laya", "laya.int8.onnx")   # 第 1 个参数只取 tokenizer+config
+print(agent.system_one("Where is my card?", {"w": {"type": "noul", "instructions": "Is `state` a status question?"}}))</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>实测（M3 Pro，纯 CPU，<code>system_one</code> steady-state p50）：</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">图</th>
+<th class="tableblock halign-left valign-top">加载</th>
+<th class="tableblock halign-left valign-top">p50</th>
+<th class="tableblock halign-left valign-top">体积（含 <code>.data</code>）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya.onnx</code>（fp32）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2.8 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>263.9 ms</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1689 MB</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya.int8.onnx</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.0 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>106.6 ms</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">600 MB</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>⚠️ 两个必须说清的事实：</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>ONNX 在本机不比 torch 快</strong>：<code>bench.py</code> 的 torch CPU 路径是 <strong>69 ms</strong>，INT8 ONNX 反而 106.6 ms。
+ONNX 的收益是 <strong>免 torch 依赖、加载快 3 倍、体积省 65%</strong>（边缘设备 / 容器瘦身），不是延迟。
+要 CPU 低延迟就老实用 <code>--device cpu</code>；只有在不能带 torch 的场合才走 ONNX。</p>
+</li>
+<li>
+<p><strong><code>--model</code> 只认 Hub <code>repo id</code>，即 bundle 根 <code>convaiinnovations/laya</code></strong>。
+写成 <code>convaiinnovations/laya/multilingual</code>（那是 repo 内的 subfolder）会被 <code>huggingface_hub</code> 直接拒：
+<code>HFValidationError: Repo id must be in the form 'repo_name' or 'namespace/repo_name'</code>。</p>
+</li>
+<li>
+<p>fp32 图会把权重外溢到同名 <code>.data</code>（<code>laya.onnx</code> 本身只有 3.2 MB），拷文件时必须把 <code>.onnx</code> 和 <code>.onnx.data</code> 一起带走。</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_要专业化微调入口">要专业化：微调入口</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Laya 的"训练"不是 SFT，是 <strong>RLCD</strong>（reward 用 strictly proper scoring rules），监督信号是<strong>每个选项的 gold 概率分布</strong>而非文本。
+所以准备的数据是三元组：<code>state</code> + 窄问题 <code>questions</code> + gold 概率分布。</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>官方 notebook：<code>notebooks/laya_finetune_typed_decisions_2xT4_kaggle.ipynb</code>
+（<code>EPOCHS=4</code>、<code>GROUP_SIZE=4</code>、<code>LR_ENCODER=2.5e-5</code>、<code>LR_HEAD=1e-4</code>、数据集 <code>LocalLLaMA/typed-decisions</code>）</p>
+</li>
+<li>
+<p>浏览器动作实操文档：<a href="https://github.com/NandhaKishorM/laya/blob/main/docs/finetune_browser_agent.md"><code>docs/finetune_browser_agent.md</code></a>
+（421M 约 2 h / 322M 约 1 h，单张 16 GB；element top-1 0.10 → 0.66，实盘胜率 0% → 62%，每步 17–23 ms）</p>
+</li>
+<li>
+<p>包内可用的内部 API（本机反射验证存在）：
+<code>laya.common.QTYPES</code> / <code>proper_reward(&#8230;&#8203;)</code> / <code>build_model(cfg)</code> / <code>build_sequence</code> / <code>render_options</code> / <code>ece_score</code></p>
+</li>
+<li>
+<p>训完必须做的两件事：按 type 拟合 <code>temperature</code>，并 <code>cfg.pop("temperature_by_options", None)</code>（旧的按选项数分桶值会<strong>静默覆盖</strong>新拟合结果）</p>
+</li>
+<li>
+<p>用 <code>laya-evals compare</code> 当回归门禁，别只看准确率</p>
+</li>
+</ul>
+</div>
+<div class="sect2">
+<h3 id="_贪吃蛇要不要按这个_notebook_微调本机结论不要">贪吃蛇要不要按这个 notebook 微调？（本机结论：不要）</h3>
+<div class="paragraph">
+<p>一句话：<strong>按 notebook 原样微调对贪吃蛇零增益</strong>。它真正对口的是校准（<code>answer_confidence</code> 那条线），
+而贪吃蛇的「过关」问题已经被确定性层解决了 —— 这一节演示的是 System One 缺什么、护栏补什么，微调补的不是那块。</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>【实测】notebook 的数据集里没有任何空间决策。<code>LocalLLaMA/typed-decisions</code> 共 <strong>1200</strong> 条 = 四个业务工作流各 300
+（<code>agent_trace_observability</code> / <code>customer_service</code> / <code>invoice_processing</code> / <code>security_incidents</code>），
+<code>state</code> 全是账户、发票、告警、agent trace 的结构化 JSON。逐词扫每行的 <code>state</code> + <code>questions</code> 全文：
+<code>direction</code> / <code>grid</code> / <code>maze</code> / <code>coordinate</code> 命中 <strong>0</strong> 次；<code>board</code> 那 47 次全是 "dashboard"，
+<code>step</code> 那 317 次全是 agent trace 里的 <code>"steps": 7</code> 这类计数字段。
+所以照原样微调注入的是<strong>业务语义与标签分布对齐</strong>，不是「看棋盘选方向」。复跑（分页上限是 100，直接 <code>length=1200</code> 会返回 <code>null</code>）：<br></p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">D=LocalLLaMA%2Ftyped-decisions
+: &gt; .tmp/td_rows.jsonl
+for o in 0 100 200 300 400 500 600 700 800 900 1000 1100; do
+  curl -s --max-time 60 "https://datasets-server.huggingface.co/rows?dataset=$D&amp;config=all&amp;split=train&amp;offset=$o&amp;length=100" \
+    | jq -c '.rows[]?.row' &gt;&gt; .tmp/td_rows.jsonl
+done
+jq -r '.workflow' .tmp/td_rows.jsonl | sort | uniq -c        # 4 个 workflow 各 300
+# gold 是否逐条带概率分布、以及人工分歧度量（state/questions/gold/label_agreement 都是 JSON 字符串，要再 loads 一次）
+.venv/bin/python -c "
+import json
+rows=[json.loads(l) for l in open('.tmp/td_rows.jsonl')]
+print(sum(any(isinstance(v,dict) and 'probabilities' in v for v in json.loads(r['gold']).values()) for r in rows), '/', len(rows))
+tot=agree=0; tv=[]
+for r in rows:
+    for q,v in json.loads(r['label_agreement']).items(): tot+=1; agree+=v['argmax_agree']; tv.append(v['total_variation'])
+tv.sort(); print(tot, agree, round(agree/tot*100,1), '中位', round(tv[tot//2],3))"</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>（<code>.tmp/td_rows.jsonl</code> 是分析用探针，未入库。）</p>
+</div>
+</li>
+<li>
+<p>【推断，支点全是实测】要把「单步判别」和「多步搜索」分开。
+<strong>单步</strong>「哪个方向离食物近」是权重没对齐，微调能管 —— 证据是 <a href="#_换套标签命名概率分布会变但不能当结论翻转用">换套标签命名那节</a> 那次：
+食物在正右方，三种标签写法却全选 <code>down</code>（语义名那档 <code>right</code> 只有 0.1140，把描述全留空才涨到 0.3444）—— 零样本根本没学会读 state 里的坐标。
+<strong>多步</strong>（从单帧文本棋盘推出可达性、不钻进自己围的口袋）不是权重问题，是 encoder-only + 单次前向 + 无记忆的架构里
+没有表示它的通道：<code>--hints</code> 已经把曼哈顿距离用自然语言写进 criteria，仍有 11/24 帧绕远，
+最刺眼的是 step 1 —— 高置信却把距食物 4 步推成 7 步（那两处的逐帧数字以 <a href="#_七组对照_sweep_games_3_goal_8_max_steps_150_device_mpsseed_789langzh_走_multilingual">七组对照那节</a> 为准，此处不复述）。
+微调调前者，补不了后者。</p>
+</li>
+<li>
+<p>【实测 + 一条反面声明】贪吃蛇已经没有「过不去」这个问题：<code>guard</code> 三组 sweep 一次都没撞死、一局没困死、3/3 赢，
+<code>--goal 20</code> 同样全胜（步数与接管率的逐档读数见 <a href="#_七组对照_sweep_games_3_goal_8_max_steps_150_device_mpsseed_789langzh_走_multilingual">上面七组对照</a>，不在这里抄第二遍）。
+⚠️ 但<strong>不能</strong>据此说「微调赢不了 <code>greedy</code>」：自己造「state &#8594; 人工标注最优方向」的蛇轨迹集，模型理论上能在可行集里选到比 <code>pool[0]</code> 更优的成员。
+只是那等于用 2 张 T4 去<strong>蒸馏</strong> <a href="snake.py"><code>snake.py:196-218</code></a> 那 23 行 <code>feasible()</code> 已经算得精确的 BFS —— 技术上可行，ROI 为零。</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>那什么情况下微调值得做？修「自信地答错」那一类。上面说的 RLCD 监督信号本来就是每个选项的 gold 概率分布，
+扒下来的 1200 条 <code>gold</code> <strong>每一条</strong>都带 per-label <code>probabilities</code>（1200/1200，例：<code>{"label": "human_review", "probabilities": {"continue": 0.283333, "human_review": 0.433333, &#8230;&#8203;}}</code>），
+共 6000 个问题槽位（每行 5 个 qid：<code>action</code> / <code>needs_review</code> / <code>outcome</code> / <code>risk</code> / <code>urgency</code>），按 type 分是 <code>choice</code> 1800、<code>noul</code> 1800、<code>score</code> 2400。
+dataset 还自带人工分歧度量 <code>label_agreement</code>：其中 gold 的 argmax 与人工多数一致的只有 <strong>3879/6000 ≈ 65%</strong>，
+逐槽 <code>total_variation</code> 中位 0.140、p90 0.430、最大 0.910 —— <strong>它优化的本来就是"贴住这个分布"，不是"猜中一个标签"</strong>。
+而本机 <a href="#_拿它做评测门禁">laya-evals 那节</a> 的读数正是这毛病：noul 只有 0.6667，"重复扣款今天退" 被判 <code>P(urgent)=0.0073</code> 且 <code>answer_confidence=0.9927</code>。
+<strong>校准是训练目标对口的活，判对方向不是。</strong></p>
+</div>
+<div class="paragraph">
+<p>【本机实测】也别指望在这台机器上跑它。四个卡点都是软件契约，不是硬件容量（36 GB 统一内存放得下 fp32 权重 + 梯度 + AdamW ≈ 6.7 GB）：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>macOS arm64 的 torch wheel 根本没编 CUDA 绑定：<code>torch 2.14.0</code> 下 <code>torch.version.cuda = None</code>、<code>cuda.device_count() = 0</code>，
+而 <code>torch.cuda.set_device(0)</code> 抛的是 <code>AttributeError: module 'torch._C' has no attribute '_cuda_setDevice'</code>（不是「没检测到卡」的优雅降级）。</p>
+</li>
+<li>
+<p><code>torch.distributed.is_backend_available("nccl") = False</code>（本机只有 <code>gloo</code>），而 notebook 是 <code>torchrun --standalone --nproc_per_node=2</code> + NCCL。</p>
+</li>
+<li>
+<p><code>torch.autocast("cuda", fp16)</code> / <code>GradScaler("cuda")</code> <strong>不报错只 warning</strong>，静默退 fp32；<code>device_type="mps"</code> + bf16 实测也返回 fp32
+→ 机械把 <code>"cuda"</code> 换成 <code>"mps"</code> 拿不到原本的混合精度，数值路径不同，跑出来的表和 notebook 的评测表不可比。</p>
+</li>
+<li>
+<p>notebook cell 4 是 <code>!pip install -q -U "laya&gt;=0.1.6" "transformers&gt;=4.48.0" "datasets&gt;=3.0.0" safetensors huggingface_hub pyarrow pandas scipy accelerate tabulate</code>，
+后面还有 <code>/kaggle/working/train_ddp.py</code> 硬路径。这里要<strong>证伪一个常见担心</strong>：<code>-U</code> 并不会把 demo venv 的 laya 换版 ——
+PyPI 当前 latest 就是 <code>0.3.21</code>（venv 里同版），<code>transformers</code> 也一样是 <code>5.17.0</code>；真正的副作用是往 venv 里<strong>净增</strong>
+<code>datasets</code> / <code>accelerate</code> / <code>pandas</code> / <code>scipy</code> / <code>tabulate</code> / <code>pyarrow</code> 这堆训练依赖（demo venv 现在全没装）。
+要跑就老老实实在 Kaggle 用原 notebook，或另建一个隔离 venv。</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_子命令逐条拆解每条实际执行了什么">子命令逐条拆解（每条实际执行了什么）</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>laya-local.sh</code> 只是个壳，<strong>它到底替你跑了什么</strong>全在这张表里；想直接跑就抄「示例命令」列，想手敲底层命令照抄「实际执行」列。
+所有设备/端口/迭代数都走环境变量：<code>LAYA_DEMO_DEVICE</code>（默认 <code>mps</code>）、<code>LAYA_DEMO_PORT</code>（8009）、<code>LAYA_DEMO_ITERS</code>（10）、<code>LAYA_DEMO_VENV</code>（<code>./.venv</code>）、<code>LAYA_DEMO_ONNX_DIR</code>、<code>LAYA_DEMO_STATE</code>（<code>bench</code>/<code>onnx</code> 计时用的那段文本）。</p>
+</div>
+<div class="paragraph">
+<p>除 <code>install</code> 和 <code>onnx</code> 之外，下表的示例命令<strong>都在本机逐条跑过</strong>（这两个为什么没重跑，见各自「产物 / 注意点」列）。</p>
+</div>
+<div class="paragraph">
+<p>每个子命令<strong>动手前先做两道预检</strong>，缺就立刻退出并打印安装提示（不会先把 2.2 G 权重读进内存）：</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>外部命令：<code>install</code> 要 <code>uv</code>；<code>serve</code> 要 <code>curl</code> + <code>nohup</code>；<code>call</code>、<code>onnx</code> 要 <code>curl</code>。</p>
+</li>
+<li>
+<p>venv 里<strong>这个子命令真正调用的那个可执行文件</strong>：<code>route</code>/<code>ask</code>/<code>preset</code> 要 <code>$BIN/laya</code>，<code>bench</code>/<code>snake</code>/<code>onnx</code> 要 <code>$BIN/python</code>（<code>onnx</code> 另需 <code>laya</code>），<code>serve</code> 要 <code>$BIN/laya-serve</code>，<code>evals</code> 要 <code>$BIN/laya-evals</code>。
+早先版本只查 <code>$BIN/laya</code> 一个，所以 venv 装了一半也能让 <code>serve</code> 走到 <code>nohup</code> 那步才失败 —— 现在按子命令各自校验。</p>
+</li>
+<li>
+<p>喂错的子命令名会打印 usage 并<strong>以 1 退出</strong>（此前是把脚本第 2–20 行原样 dump 出来，看起来像帮助其实是源码）。</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>复跑（把 <code>curl</code> 从 PATH 里摘掉，验证 <code>call</code> 在发请求之前就失败；注意 PATH 没了就连 <code>bash</code> 也要先用绝对路径）：<br></p>
+</div>
+<div class="paragraph">
+<p>+</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">cd &lt;repo&gt;/ai/jev/laya-demo                   # 下面都在 demo 目录里跑
+B="$(command -v bash)"                       # 摘掉 PATH 后连 `bash` 这个名字都解析不到，先存绝对路径
+mkdir -p .tmp/fakebin &amp;&amp; for t in mkdir dirname cat; do ln -sf "$(command -v $t)" .tmp/fakebin/$t; done
+PATH="$PWD/.tmp/fakebin" "$B" ./laya-local.sh call                   # -&gt; missing command(s): curl / exit 1
+PATH="$PWD/.tmp/fakebin" "$B" ./laya-local.sh install                # -&gt; missing command(s): uv / exit 1
+LAYA_DEMO_VENV="$PWD/.tmp/nope" "$B" ./laya-local.sh serve mps 8123  # -&gt; venv missing or has no laya-serve
+"$B" ./laya-local.sh bogus                       # -&gt; unknown subcommand: bogus + usage / exit 1</code></pre>
+</div>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 11.1111%;">
+<col style="width: 22.2222%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">子命令</th>
+<th class="tableblock halign-left valign-top">实际执行</th>
+<th class="tableblock halign-left valign-top">示例命令（本机跑通）</th>
+<th class="tableblock halign-left valign-top">产物 / 注意点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>install [cpu|cuda]</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>uv venv --python 3.12 $VENV</code> 然后 <code>uv pip install "laya[serve,onnx]" --torch-backend=&lt;cpu|cuda&gt;</code>，
+  最后打印 laya/torch/py 版本与 mps/cuda 可用性</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>./laya-local.sh install</code><br>
+<code>./laya-local.sh install cuda</code>（换到 NVIDIA 机器时）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">装完约 2 GB 依赖；<strong>Python 必须是 3.12</strong>，3.14 无 torch wheel。<br>
+<strong>本轮未重跑</strong>：<code>uv venv</code> 会重建既有 871 MB 的 <code>.venv</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>route "&lt;text&gt;"</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya "&lt;text&gt;"</code>（不带 <code>--predict</code>）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>./laya-local.sh route "I was charged twice for the same order, please refund today"</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">只做语言/脚本检测与 checkpoint 选择，最轻量，不答题</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ask "&lt;text&gt;" [额外参数]</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya "&lt;text&gt;" --predict --questions $DIR/questions.json --device $LAYA_DEMO_DEVICE --json</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>./laya-local.sh ask "鞋子两周后才到且尺码不对，另外我信用卡上有两笔重复扣款，请尽快退款"</code><br>
+追加 flag：<code>./laya-local.sh ask "同上那段" --head-max-len 384</code><br>
+换设备：<code>LAYA_DEMO_DEVICE=cpu ./laya-local.sh ask "同上那段"</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">一次前向出三原语；<code>--json</code> 可续传 <code>--head-max-len 384</code> 之类</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>preset &lt;名字&gt; "&lt;text&gt;"</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya "&lt;text&gt;" --preset &lt;email|guard|moderation|router|triage&gt; --device $DEV --json</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>./laya-local.sh preset email "My order shipped two weeks ago and still has not arrived. I was also charged twice — refund me today."</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">官方内置问题集，省得自己写 <code>questions</code>；preset 路径下 <code>.routing.model</code> 为 <code>null</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>bench [cpu mps &#8230;&#8203;]</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>python bench.py &lt;设备列表&gt;</code>：对每个设备 <code>Router(preload=True, device=&#8230;&#8203;)</code>，
+  先跑 1 次冷帧，再跑 <code>LAYA_DEMO_ITERS</code> 次取分位数</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LAYA_DEMO_ITERS=2 ./laya-local.sh bench mps</code><br>
+多设备对比：<code>./laya-local.sh bench cpu mps</code><br>
+换文案：<code>LAYA_DEMO_STATE="我的快递到哪了" ./laya-local.sh bench mps</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">不启服务、纯进程内计时；缺省设备列表 = torch 判定可用的那些。<br>
+<strong>设备只认命令行参数</strong>：壳里 <code>export</code> 的 <code>LAYA_DEVICE</code> 对 <code>bench.py</code> 无效（它不读这个变量）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>snake [额外参数]</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>python snake.py &lt;flags&gt;</code>：12×8 棋盘，每一 tick 把状态拼成文本喂一次 <code>Router.predict</code><br>
+（4 选项 <code>choice</code> + <code>escape</code> <code>noul</code>），拿模型答案当方向；默认 <code>--policy guard</code>，真终端里实时重绘</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">实时看：<code>./laya-local.sh snake</code><br>
+快一点：<code>./laya-local.sh snake --fps 8 --goal 3</code><br>
+纯模型无护栏：<code>./laya-local.sh snake --policy model --hints</code><br>
+喂棋盘几何：<code>./laya-local.sh snake --geo</code><br>
+出对照表：<code>./laya-local.sh snake --sweep --games 3 --json .tmp/snake_sweep.json</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">全部开关、候选值与默认值看 <a href="#_全部开关_help_原文"><code>--help</code> 原文那节</a>（原文就是 <code>./laya-local.sh snake --help</code> 的输出，实测这条不加载权重，随时可跑）。<br>
+非 TTY 时<strong>不画盘</strong>，重定向留档要加 <code>--view</code>；设备默认取 <code>LAYA_DEMO_DEVICE</code>，<code>--device</code> 覆盖</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>serve [mps] [8009]</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>nohup</code> 起 <code>laya-serve</code>，只喂环境变量 <code>LAYA_DEVICE</code> / <code>LAYA_PRELOAD=1</code> / <code>LAYA_HOST=127.0.0.1</code> / <code>LAYA_PORT</code>；
+  pid 落 <code>.tmp/serve.pid</code>，日志 <code>.tmp/serve.log</code>，然后轮询 <code>/health</code> 最多 240 次 ×2 s</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>./laya-local.sh serve mps 8009</code><br>
+要 CPU：<code>./laya-local.sh serve cpu 8009</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong><code>laya-serve</code> 不认任何命令行 flag</strong>；首次启动会下载约 2.2 GB 权重</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>call [8009]</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">一条写死 body 的 <code>curl -sS <a href="http://127.0.0.1:&lt;port&gt;/v1/systemone" class="bare">http://127.0.0.1:&lt;port&gt;/v1/systemone</a></code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>./laya-local.sh call 8009</code>（先用上面的 <code>serve</code> 把服务起好）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">不校验响应字段，纯连通性演示；要改 state/questions 直接编辑脚本里那段 JSON。<br>
+想只看某个字段，把它的输出接 <code>jq .answers</code>（表格里不能出现裸的管道符，会截断单元格）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>evals [cpu]</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya-evals validate evals.jsonl</code> 然后 <code>laya-evals run evals.jsonl --device &lt;dev&gt; --slice tag --json .tmp/report.json</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>./laya-local.sh evals mps</code><br>
+看分片报告：<code>jq '.slices' .tmp/report.json</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">分位数含冷帧，<strong>延迟看 <code>bench.py</code> 别看这里</strong>。<br>
+壳里带的 <code>--slice tag</code> 在当前数据集上是<strong>空转</strong>（<code>evals.jsonl</code> 用的是单数 <code>tag</code>），报告只会给你 <code>model</code> / <code>qid</code> 两个分片</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>onnx</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">先 <code>curl</code> 拉源码仓的 <code>scripts/export_onnx.py</code> 到 <code>.tmp/</code>（已存在则跳过），
+  再 <code>python export_onnx.py --model convaiinnovations/laya --output &lt;dir&gt;/laya.onnx --quantize</code>（产物已存在则跳过），
+  最后 <code>python bench_onnx.py</code> 逐图计时</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>LAYA_DEMO_ONNX_DIR=$HOME/.cache/laya-demo/onnx ./laya-local.sh onnx</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">导出约 3–5 min，产物约 2.1 GB，默认落 <code>~/.cache/laya-demo/onnx</code>（不进仓库）。<br>
+<strong>本轮未重跑</strong>（要落 2.1 GB 产物）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>stop</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>kill $(cat .tmp/serve.pid)</code> 并删 pidfile</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>./laya-local.sh stop</code><br>
+确认端口已释放：<code>lsof -nP -iTCP:8009 -sTCP:LISTEN</code>（无输出即已释放）</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">只管 <code>serve</code> 起的那个进程；<strong>不会</strong>动 <a href="ollaya.adoc">ollaya</a> 的守护进程</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_文件清单">文件清单</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">文件</th>
+<th class="tableblock halign-left valign-top">说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>laya-local.sh</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">唯一入口：<code>install</code> / <code>route</code> / <code>ask</code> / <code>preset</code> / <code>bench</code> / <code>snake</code> / <code>serve</code> / <code>call</code> / <code>evals</code> / <code>onnx</code> / <code>stop</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>bench.py</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">逐设备延迟表（cold / p50 / p95 / mean）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>snake.py</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">真对局：每 tick 一次前向的贪吃蛇，四种策略 + <code>--sweep</code> 七组对照，终端实时重绘</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>bench_onnx.py</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ONNX fp32 vs INT8 的 CPU 延迟与体积</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>probe_state_labels.py</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">合成 state 探针（非游戏对局）：同一棋盘文本下扫 <code>device</code> × 打包问题数 × <code>criteria</code> 标签命名</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>README.adoc</code> / <code>ollaya.adoc</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">本文与 ollaya 侧笔记；其余分析用探针一律落 <code>.tmp/</code>（不入库），文中引用处会标「未入库」</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>questions.json</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">自定义窄问题示例（<code>choice</code> + <code>noul</code> + <code>score</code> 三原语齐全）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>evals.jsonl</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6 条中英标注样例；注意每行是单数 <code>tag</code>，<code>--slice tag</code> 认的是复数 <code>tags</code>（见上面「拿它做评测门禁」）</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ollaya.adoc</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>换一条完全不同的运行路径</strong>：用 ollaya（Rust + ONNX Runtime）跑同一批权重、调 cpu/metal 设备。<br>
+含 6 个内置 preset 的题集对照（<code>agent</code> 是 ollaya 独有）、<code>agent</code> 门控 9 条命令实测（结论：<code>action</code> 不能当安全门）、混写 state 的路由阈值两侧分歧</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>.gitignore</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">屏蔽 <code>.venv/</code>、<code>.tmp/</code>（脚本产物与日志落 <code>.tmp/</code>；ONNX 大文件默认落 <code>~/.cache/laya-demo/onnx</code>）、<code><em>pycache</em>/</code>、<code>*.pyc</code></p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>环境变量覆盖：<code>LAYA_DEMO_VENV</code>（默认 <code>./.venv</code>）、<code>LAYA_DEMO_DEVICE</code>（默认 <code>mps</code>）、<code>LAYA_DEMO_PORT</code>（默认 8009）、<code>LAYA_DEMO_ITERS</code>（默认 10）、<code>LAYA_DEMO_ONNX_DIR</code>。</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_相关文档速查实测可用">相关文档速查（实测可用）</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>Laya 源码仓 <a href="https://github.com/NandhaKishorM/laya">NandhaKishorM/laya</a>（Apache-2.0）</p>
+</li>
+<li>
+<p><a href="https://huggingface.co/convaiinnovations/laya">convaiinnovations/laya 权重页</a> · <a href="https://huggingface.co/spaces/convaiinnovations/laya-demo">官方 HF Space demo</a></p>
+</li>
+<li>
+<p>Jev 本体 <a href="https://typesafe.ai/">typesafe.ai</a>（<code>POST /v1/systemone</code> 线协议出处）</p>
+</li>
+<li>
+<p>榜单口径 <a href="https://benchmarkheaven.com/jev-models">benchmarkheaven/jev-models</a> · <a href="https://github.com/fstandhartinger/jevbench">JevBench</a></p>
+</li>
+<li>
+<p>同类开源：<a href="https://github.com/jaredpalmer/kev">Kev</a> · <a href="https://github.com/githubnext/localjev">LocalJev</a> · <a href="https://github.com/wfzyx/von">Von</a> · <a href="https://github.com/ollaya-dev/ollaya">ollaya</a></p>
+</li>
+<li>
+<p><strong>6 个内置 preset 的题集原文</strong>（ollaya 侧权威出处，<code>agent</code> 只在这里有）：<a href="https://github.com/ollaya-dev/ollaya/tree/main/crates/ollaya-api/src/presets"><code>crates/ollaya-api/src/presets/</code></a> · 加载入口 <a href="https://github.com/ollaya-dev/ollaya/blob/main/crates/ollaya-api/src/presets.rs"><code>presets.rs</code></a></p>
+</li>
+<li>
+<p>本地笔记见 <a href="../jev,laya.adoc">../jev,laya.adoc</a></p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Last updated 2026-12-03 09:46:54 UTC
+</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.18.3/highlight.min.js"></script>
+<script>
+if (!hljs.initHighlighting.called) {
+  hljs.initHighlighting.called = true
+  ;[].slice.call(document.querySelectorAll('pre.highlight > code[data-lang]')).forEach(function (el) { hljs.highlightBlock(el) })
+}
+</script>
+</body>
+</html>

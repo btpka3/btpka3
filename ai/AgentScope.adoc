@@ -1,8 +1,0 @@
-https://java.agentscope.io/en/intro.html
-
-https://github.com/agentscope-ai/agentscope-java
-
-
-AgentScope 是一个面向生产环境的多智能体（Multi-Agent）开发框架，由阿里巴巴开源，定位是"构建可观测、可理解、可信赖的 AI 智能体"。
-Python 框架，生态围绕 PyTorch / ModelScope / DashScope，适合算法工程师和数据科学家
-Agent 之间通过消息传递协作，侧重 Agent 自治和涌现行为

@@ -1,7 +1,0 @@
-https://github.com/alibaba/spring-ai-alibaba
-
-Alibaba：Java 框架，构建在 Spring Boot 之上，面向企业 Java 开发者，天然融入 Spring 生态（Nacos、Spring Cloud）
-更偏"企业级工程化落地"，核心是 Graph 驱动的工作流引擎，支持条件路由、并行执行、状态持久化，
-工作流可导出 PlantUML/Mermaid，适合生产系统的长期维护.
-通过 Nacos 实现 A2A（Agent-to-Agent）通信，走的是微服务分布式协作的路线，更像传统 SOA 在 AI 领域的延伸
-有 Admin 管理平台（可视化编排、可观测性、评估、MCP 管理）+ Studio（嵌入式调试 UI），甚至能导出为独立 Java 项目，工程化程度更高

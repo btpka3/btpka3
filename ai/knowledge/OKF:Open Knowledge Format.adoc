@@ -1,4 +1,0 @@
-
-link:https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md[Open Knowledge Format (OKF)]
-
-

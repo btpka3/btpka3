@@ -1,1 +1,0 @@
-grype 是 Anchore（现属 Sysdig）开源的容器镜像和文件系统漏洞扫描器。它扫描 Docker 镜像、tar 包、SBOM 或目录中的软件包（apt/rpm/npm/go/cargo 等），与 NVD、GitHub Advisory、OSV 等漏洞数据库比对，输出 CVE 列表及严重等级。典型用法是 grype <image> 或 grype sbom:<sbom-file>，常集成在 CI 流水线里做镜像安全门禁。它不做运行时检测，只分析静态的包清单和已知漏洞。

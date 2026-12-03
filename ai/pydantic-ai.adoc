@@ -1,5 +1,0 @@
-* link:https://pydantic.dev/pydantic-ai[Pydantic AI]
-* github: link:https://github.com/pydantic/pydantic-ai[pydantic-ai]
-
-Python
-类型安全、结构化输出,适合后端任务型 agent

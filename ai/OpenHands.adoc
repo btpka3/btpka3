@@ -1,7 +1,0 @@
-* link:https://openhands.dev/[OpenHands]
-* github : link:https://github.com/OpenHands/openhands[OpenHands]
-
-
-
-python, 最接近「开源 Claude Code」的完整 harness,自带 sandbox 抽象,可整体参考其 loop 设计。
-

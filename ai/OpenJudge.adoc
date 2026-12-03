@@ -1,3 +1,0 @@
-
-* link:https://openjudge.me/[OpenJudge]
-* github : link:https://github.com/agentscope-ai/OpenJudge[OpenJudge]
