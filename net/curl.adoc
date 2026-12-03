@@ -119,6 +119,10 @@ ncat -l 2000 -k -c 'xargs -n1 echo'
 curl -sI http://curl.se -o/dev/null -w '%{http_version}\n'            # 1.1
 curl -sI https://curl.se -o/dev/null -w '%{http_version}\n'           # 2
 curl -sI --http3 https://curl.se -o/dev/null -w '%{http_version}\n'   # 3  (需要 curl >= 7.88.1)
+
+
+# 输出 header json
+curl -s -w '%{header_json}' -o /dev/null  "https://www.baidu.com"  | jq
 ----
 
 ## socket

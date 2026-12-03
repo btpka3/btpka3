@@ -1,0 +1,6 @@
+
+
+* link:https://clig.dev/[Command Line Interface Guidelines], link:https://github.com/cli-guidelines/cli-guidelines[github: cli-guidelines]
+* link:https://github.com/rvben/clispec[rvben/clispec] 私人，不推荐
+* link:https://bitfieldconsulting.com/posts/cli-testing[GO: cli-testing]
+* link:https://devcenter.heroku.com/articles/cli-style-guide[CLI Style Guide]

@@ -1,3 +1,7 @@
+
+chromium
+
+
 == 中文tab页的title乱码
 
 相关https://code.google.com/p/chromium/issues/detail?id=316723&q=chinese%20title&colspec=ID%20Pri%20M%20Iteration%20ReleaseBlock%20Cr%20Status%20Owner%20Summary%20OS%20Modified[bug1], https://code.google.com/p/chromium/issues/detail?id=272006[bug2]

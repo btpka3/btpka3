@@ -1,5 +1,42 @@
 * link:https://open-sandbox.ai/[open-sandbox]
-* link:https://github.com/alibaba/OpenSandbox[github: alibaba/OpenSandbox]
+* link:https://github.com/opensandbox-group/OpenSandbox[github: alibaba/OpenSandbox]
+* link:https://sandbox.agent-infra.com/zh/blog/announcing-0[AIO Sandbox：为 AI Agent 打造的一体化、可定制的沙箱环境]
+* link:https://github.com/opensandbox-group/sandbox-images/blob/main/build.sh[build.sh]
+* link:https://github.com/opensandbox-group/OpenSandbox/blob/main/components/execd/bootstrap.sh[bootstrap.sh]
+
+
+## 核心设计
+
+
+
+[#my-tbl1,cols="1,2,2"]
+|===
+| 路径 | 走向 | 关键点
+
+| 生命周期管理 | client → FastAPI server → 持久化元数据 + 委派 runtime backend | 创建/列举/续期/暂停/恢复/删除、snapshot、template
+| 执行与服务访问 | client → 绕过编排 → 直连 resolved endpoint → execd | 命令、文件、PTY、Jupyter、用户业务端口
+| 出网管控 | 沙箱 → egress（容器 per-sandbox sidecar / Fastlet 共享进程）→ 外部 | DNS/nftables 策略 + Credential Vault
+|===
+
+
+## 沙箱容器种类
+
+### Code Interpreter Sandbox
+* link:https://open-sandbox.ai/examples/code-interpreter[Code Interpreter Sandbox]
+
+### AIO (All In One) Sandbox
+* link:https://open-sandbox.ai/examples/aio-sandbox[All-in-One (AIO) Sandbox Example]
+* link:https://github.com/agent-infra/sandbox[AIO Sandbox]
+* link:https://sandbox.agent-infra.com/zh/guide/start/quick-start[快速开始]
+
+AIO sandbox 是 字节跳动 内部基于 opensandbox 构建的 镜像，
+额外提供了一组 服务 和http api , 包含 基于 浏览器的 终端，vscode, 浏览器, jupyter, mcp
+但 Dockerfile 以及服务端代码不公开，这样的话就感觉不要用了。
+
+第三方 逆向工程生成的一个 dockerfile
+https://github.com/serialx/aio-sandbox/blob/main/docker/Dockerfile
+
+
 
 * 竞品
 ** MacOS : link:https://theapplewiki.com/wiki/Dev:Seatbelt[Seatbelt],
@@ -65,3 +102,80 @@ execd-ebpf 变体把探针挂在 sandbox cgroup 上——注意是按 cgroup 圈
 第三，egress 网络层不受影响。DNS 劫持、nftables default-deny、HTTPS MITM 都发生在网络命名空间层面，跟进程是谁拉起的无关，agent 的出网照样被拦截。
 
 实践建议：如果你需要逐命令的可见性和控制权，更稳的拓扑是反过来放——AI agent 跑在沙箱外（可信侧），通过 SDK 把每条命令送进沙箱执行，这样每条命令天然走 execd 通道，可审计可中断；沙箱内只跑不可信的工作负载。官方 examples 里 claude-code 之类是"agent 进沙箱"的跑法，那种模式下默认配置对 agent 内部命令就是盲的，想要审计必须把 eBPF observation 打开。
+
+
+## AIO (All-In-One)
+
+
+
+## 沙箱实例内自测
+
+[source,shell]
+----
+
+
+TOK=$(tr '\0' '\n' < /proc/1/environ | grep '^EXECD_ACCESS_TOKEN=' | cut -d= -f2-)
+echo "token_len=${#TOK}"        # 实测 43，只打长度不打值
+B=http://127.0.0.1:44772
+H="X-EXECD-ACCESS-TOKEN: $TOK"
+
+curl -s -w ' [%{http_code}]\n' $B/ping
+curl -s -w ' [%{http_code}]\n' $B/ready
+
+curl -sN -H "$H" -H 'Content-Type: application/json' \
+  -d '{"command":"echo hello; pwd; id","cwd":"/root","background":false,"timeout":30000}' \
+  $B/command
+----
+
+## files
+
+[source,shell]
+----
+/opt/opensandbox                # 目录是独立 mount 的， 卷名=opensandbox-bootstrap， 是平台侧的 emptyDir
+/opt/opensandbox/bootstrap.sh   #
+    # 每个JDK 都 keytool -importcert
+    # touche ~/.env  # 空文件
+    # 触发执行 pre-script hook
+
+
+
+/opt/opensandbox/prepare.sh
+
+----
+
+
+
+## config
+
+
+
+[source,shell]
+----
+BOOTSTRAP_CMD=/codebox                  # 模板 run 字段从这里进来
+BOOTSTRAP_SHELL
+
+EXECD
+EXECD_ENVS
+EXECD_INIT=1
+
+EXECD_ACCESS_TOKEN=...
+EXECD_BOOTSTRAP_PRE_SCRIPT=/opt/opensandbox/prepare.sh    # 启动前 source 的钩子脚本
+OPENSANDBOX_LIFECYCLE  #
+EXECD_LIFECYCLE_CONFIG=/opt/opensandbox/state/lifecycle.toml
+EXECD_SSE_LEGACY_COMPAT=true
+OPENSANDBOX_EXECD_METRICS_EXTRA_ATTRS=tenant=example
+# NODE_EXTRA_CA_CERTS=/opt/opensandbox/mitmproxy-ca-cert.pem
+# /var/lib/opensandbox/mitm-ca-installed.fp    # mitm CA 的安装状态 marker
+
+
+
+OPENSANDBOX_EGRESS_MITMPROXY_TRANSPARENT=1     # 决定是否启用 MITM
+OPENSANDBOX_ID=...                             # 沙箱实例 ID
+OPENSANDBOX_MITM_CA
+OPENSANDBOX_MERGED_CA_PATH
+OPENSANDBOX_MITM_CA_STATE_FILE
+MITM_CA_WAIT_SECONDS
+POLL_INTERVAL
+STABILIZE_WINDOW
+WATCH_INTERVAL
+----

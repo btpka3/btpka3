@@ -1,5 +1,5 @@
-https://mcp2cli.dev/
-https://github.com/mcp2cli/source-code
+* link:https://mcp2cli.dev/[mcp2cli.dev]
+* link:https://github.com/mcp2cli/source-code[github:mcp2cli]
 
 
 将mcp 桥接成cli 命令行。

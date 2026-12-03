@@ -1,0 +1,65 @@
+* link:https://e2b.dev/[e2b.dev]
+* link:https://docs.e2b.dev/sdk-reference/cli/v2.23.0/sandbox[e2b cli docs]
+
+
+E2B 是一套“沙箱即服务（Sandbox-as-a-Service）”的事实标准接口加商业服务，  link:https://github.com/alibaba/OpenSandbox[alibaba/OpenSandbox] 是阿里开源的、面向自建环境的“沙箱运行时或基础设施”。
+前者重在 API 生态与快速接入，后者重在可私有化、可插拔、能在 Kubernetes 上大规模运行。
+
+
+
+
+
+
+## e2b cli
+[source,shell]
+----
+brew install e2b
+e2b --version
+
+# FIXME : 阿里云的智能体沙箱不支持该方式登录
+e2b auth login
+e2b auth info
+e2b auth logout
+
+
+export E2B_API_KEY=$(tr -d '\r\n' < ~/.aliyun-agentSandbox.<profile>_apikey)
+export E2B_API_URL="https://api.cn-hangzhou.sandbox.aliyuncs.com"
+export E2B_DOMAIN="cn-hangzhou.sandbox.aliyuncs.com"
+
+
+
+
+############################ template
+e2b template list
+
+
+
+############################ sandbox
+e2b sandbox list --format json
+e2b sandbox create --detach  my-default-Browser-Use
+
+export SID=sbx-80d10c9e-0ba3-4c6a-b545-1be9c14c3751
+e2b sandbox info "${SID}"
+
+# 权限： “用户服务：默认公开访问”， 故默认只要他人能拿到沙箱实例ID和打开，都能访问，
+# 但可以 建实例时 network.allowPublicTraffic=false，必须同时 secure=true；之后访问公网地址必须带 e2b-traffic-access-token 头
+# 该 token 在 create / connect / resume 会有返回，建议建完立刻自己存。
+export PORT=3000
+curl -v "https://${PORT}-${SID}.${E2B_DOMAIN}/health"
+
+
+
+
+# FIXM : SSH 登录，但目前有bug，输入无响应
+e2b sandbox connect "${SID}"
+
+e2b sandbox exec "${SID}" whoami
+e2b sandbox exec "${SID}" echo "hello world"
+e2b sandbox exec --background "${SID}" "sleep 50 && echo done"
+
+e2b sandbox kill "${SID}"
+e2b sandbox kill --all
+
+
+
+----

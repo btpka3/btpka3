@@ -34,3 +34,15 @@ cd /tmp
 set +x
 ----
 
+
+
+
+## 配置文件
+
+[source,shell]
+----
+# 1. ~/.zshenv    # 所有 zsh 都读，非交互也读  , 这里不要使用 echo ,cat ,tee 等造成输出，影响命令的相关输出结果
+# 2. ~/.zprofile  # 登录 shell 才继续
+# 3. ~/.zshrc     # 交互 shell 才继续
+# 4. ~/.zlogin    # 登录 shell 才继续
+----

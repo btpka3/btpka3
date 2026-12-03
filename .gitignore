@@ -9,3 +9,5 @@ node_modules
 .idea
 .gradle
 ali
+*.tfstate
+*.tfstate.backup

@@ -1,6 +1,8 @@
-link:https://a2a-protocol.org/latest/[Agent2Agent (A2A)]
+* link:https://a2a-protocol.org/latest/[Agent2Agent (A2A)]
 
 * link:https://github.com/a2aproject/a2a-java[a2aproject/a2a-java]
+* link:https://github.com/a2aproject/a2a-inspector[a2aproject/a2a-inspector]
+* link:https://github.com/a2aproject/a2a-cli[a2a-cli]
 
 
 [source,java]
@@ -18,4 +20,13 @@ org.a2aproject.sdk.server.requesthandlers.RequestHandler
 org.a2aproject.sdk.server.agentexecution.AgentExecutor
 org.a2aproject.sdk.server.tasks.TaskStore
 org.a2aproject.sdk.server.events.QueueManager
+----
+
+
+
+## a2a CLI
+[source,shell]
+----
+brew tap a2aproject/a2a-cli https://github.com/a2aproject/a2a-cli
+brew install a2a
 ----

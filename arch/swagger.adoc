@@ -49,9 +49,38 @@ open node_modules/swagger-ui/dist/index.html
 
 ## swagger-editor
 
-[在线版](http://editor.swagger.io/#/)、[github仓库](https://github.com/swagger-api/swagger-editor)
+* link:http://editor.swagger.io/[在线版]、
+* link:https://github.com/swagger-api/swagger-editor[github仓库]
 
-```
+### pnpm 安装
+[source,shell]
+----
+mkdir -p ~/swagger-editor-local && cd ~/swagger-editor-local
+npm i swagger-editor@4.14.8
+
+cat <<EOF > index.html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Swagger Editor</title>
+  <link rel="stylesheet" href="./node_modules/swagger-editor/dist/swagger-editor.css">
+</head>
+<body style="margin:0">
+  <div id="editor"></div>
+  <script src="./node_modules/swagger-editor/dist/swagger-editor-bundle.js"></script>
+  <script>SwaggerEditorBundle({ dom_id: '#editor' });</script>
+</body>
+</html>
+EOF
+
+python3 -m http.server 8099
+
+----
+
+### docker 方式
+[source,shell]
+----
 # 安装方式1
 docker pull swaggerapi/swagger-editor
 docker run -p 80:8080 swaggerapi/swagger-editor
@@ -61,7 +90,7 @@ git clone --branch v2.10.4 --depth 1 https://github.com/swagger-api/swagger-edit
 cd swagger-editor
 npm install
 npm start
-```
+----
 
 
 

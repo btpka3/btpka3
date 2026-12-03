@@ -1,5 +1,7 @@
 * link:https://playwright.dev/[Playwright]
 * link:https://github.com/microsoft/playwright-mcp[playwright-mcp]
+* link:https://chromewebstore.google.com/detail/playwright-extension/mmlmfjhmonkocbjadbfplnigmagldckm[Playwright浏览器扩展]
+
 * Puppeteer MCP
 
 Playwright 由 Microsoft 开发，支持 Chromium、Firefox、WebKit 三大引擎，原生支持 headless 模式。API 设计对 AI agent 非常友好，提供了自动等待、元素定位、网络拦截等丰富能力。
@@ -44,7 +46,9 @@ if (shouldPause) await page.pause();
 ----
 
 
+
 == Playwright MCP vs Puppeteer MCP 对比
+
 [source,plain]
 ----
  Playwright MCP vs Puppeteer MCP 对比
@@ -89,6 +93,9 @@ if (shouldPause) await page.pause();
   │ 自定义启动参数（如 --disable-web-security） │       ✅       │    ✅ launchOptions     │
   └─────────────────────────────────────────────┴────────────────┴─────────────────────────┘
 
+
+
+
   配置方式（~/.claude/settings.json）
 
   Playwright MCP：
@@ -110,4 +117,348 @@ if (shouldPause) await page.pause();
       }
     }
   }
+----
+
+
+== write test
+
+[source,shell]
+----
+# 在当前目录初始化一个 空的 Playwright 项目
+# 第一步: TypeScript or JavaScript (default: TypeScript)
+# 第二步: Tests folder name (default: tests, or e2e if tests already exists)
+# 第三步: Add a GitHub Actions workflow (recommended for CI)
+# 第四步: Install Playwright browsers (default: yes)。
+#   默认会下载到 ~/Library/Caches/ms-playwright/chromium-*
+#   选 No 完全没问题，但后续代码要
+npx playwright install --dry-run
+pnpm create playwright
+
+# 方式1：
+import { defineConfig, devices } from '@playwright/test';
+
+export default defineConfig({
+  projects: [
+    {
+      name: 'Google Chrome',
+      use: { ...devices['Desktop Chrome'], channel: 'chrome' }, // ⭕️ 增加了 channel 参数
+    },
+  ],
+});
+
+# 方式2： 纯库调用
+const browser = await chromium.launch({ channel: 'chrome' });
+
+# ⚠️ 上述也仅仅是解决了使用 我们在用的正式版本的 chrome 问题（仅复用二进制程序），并没有解决使用 在用的 chrome 的登录态的问题 (用户数据)
+# Chrome ≥136 禁止在默认目录上开调试通道。 即
+await chromium.launchPersistentContext(
+  '/Users/zll/Library/Application Support/Google/Chrome',  // ✅ 传递父目录是对的，但 Chrome ≥136 带 --remote-debugging-port / --remote-debugging-pipe 启动时，--user-data-dir 必须是非默认目录
+  { channel: 'chrome', headless: false }
+);
+
+# ⭕️ 用js编程的方式，使用我本地正式版本的 chrome ,无需 chrome 安装 playwright 浏览器扩展
+# ⭕️ Playwright 启动时会主动禁用扩展
+
+----
+
+Q: js 编程playwright 能链接远程主机的chrome 吗？
+
+* 通道一：connectOverCDP —— 连远端 Chrome 的调试端口。
+
+但这里有个坑：Chrome 现在只监听 loopback，--remote-debugging-address=0.0.0.0 已经不管用了。
+所以跨机访问实际靠转发，不靠 Chrome 自己监听。
+（容器里可以用 socat/nginx 做同样的转发。）限制：只支持 Chromium 系，Firefox/WebKit 没有 CDP。
+
+[source,js]
+----
+import { chromium } from '@playwright/test';
+
+const browser = await chromium.connectOverCDP('http://10.0.0.5:9222');
+const ctx = browser.contexts()[0];     // 远端浏览器里现成的 context
+const page = ctx.pages()[0];
+----
+
+* 通道二：playwright run-server —— 跑 Playwright 自己的协议
+
+
+code.sh
+
+[source,shell]
+----
+# 远端主机
+npx playwright install chromium     # 必做，版本要和客户端一致
+npx playwright run-server --port 3001 --host 0.0.0.0
+----
+
+code.js
+
+[source,js]
+----
+const browser = await chromium.connect('ws://10.0.0.5:3001/');
+const ctx = await browser.newContext();
+const page = await ctx.newPage();
+----
+
+** browser.close() 不会杀远端 Chrome
+** CDP 端口没有任何鉴权
+** 远端要有登录态，就得有界面
+
+
+
+
+
+
+
+
+== playwright mcp
+
+* link:https://github.com/microsoft/playwright-mcp[playwright-mcp]
+
+playwright-mcp 是一个无需编程启动， 现成的 MCP Server 可执行程序。
+
+=== MCP 使用方配置示例
+
+MCP 配置 json 示例 (stdio)
+
+[source,json]
+----
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "playwright-mcp",
+      "args": ["--extension"],
+      "env": {
+        "PLAYWRIGHT_MCP_EXTENSION_TOKEN": "XXXXXXXXXXXXX--XXXXXXXXXXXXXXXXXXXXXXXXXXX"
+      }
+    }
+  }
+}
+----
+
+MCP 配置 json 示例 ( http server)
+
+[source,json]
+----
+{
+  "mcpServers": {
+    "playwright": {
+      "url": "http://localhost:8931/mcp"
+    }
+  }
+}
+----
+
+
+使用示例
+
+
+[source,shell]
+----
+# 全局安装
+pnpm add -g @playwright/mcp
+
+#
+playwright-mcp --version
+playwright-mcp --help
+
+
+# 影响 playwright-mcp, playwright-cli ，playwright node sdk 的环境变量
+export PLAYWRIGHT_MCP_USER_DATA_DIR="$HOME/Library/Application Support/Google/Chrome"
+export PLAYWRIGHT_MCP_PROFILE_DIR_NAME="Default"
+
+# 基于 playwright 浏览器扩展，以 stdio 方式启动
+playwright-mcp -extension
+# 用 playwright 浏览器扩展 以 http server 模式启动 MCP
+export PLAYWRIGHT_MCP_PORT=8934
+playwright-mcp --extension
+
+# 基于 MCP 进行后续操作
+----
+
+触发 PLAYWRIGHT_MCP_EXTENSION_TOKEN 有生成并写入 localStorage
+
+[source,shell]
+----
+PORT=8931
+BASE="http://localhost:$PORT/mcp"
+playwright-mcp --extension --profile-dir-name "Default" --port "${PORT}"
+
+
+# mcp initialize 并获取 MCP 会话 ID
+export MCP_SESSION_ID=$(curl -sS -X POST http://localhost:8931/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"curl-demo","version":"0"}}}' \
+  -o /dev/null \
+  -w '%{header_json}' \
+  | jq -r '."mcp-session-id"[0]')
+
+# mcp initialized 确认
+curl -sS -X POST "$BASE" \
+    -H 'Content-Type: application/json' \
+    -H 'Accept: application/json, text/event-stream' \
+    -H "Mcp-Session-Id: ${MCP_SESSION_ID}" \
+    -d '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+
+# browser_navigate 触发扩展桥打开 connect.html（页面加载即 getOrCreateAuthToken 写 localStorage）
+curl -sS -X POST "$BASE" \
+    -H 'Content-Type: application/json' \
+    -H 'Accept: application/json, text/event-stream' \
+    -H "Mcp-Session-Id: ${MCP_SESSION_ID}" \
+    -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"browser_navigate","arguments":{"url":"https://example.com"}}}'
+
+# 【可选】关闭浏览器
+curl -sS -X POST "$BASE" \
+    -H 'Content-Type: application/json' \
+    -H 'Accept: application/json, text/event-stream' \
+    -H "Mcp-Session-Id: ${MCP_SESSION_ID}" \
+    -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"browser_close","arguments":{}}}'
+
+# 重新读取 PLAYWRIGHT_MCP_EXTENSION_TOKEN
+----
+
+
+
+
+
+
+
+
+
+
+
+
+
+== playwright-cli
+
+* link:https://playwright.dev/agent-cli/installation[playwright-cli]
+
+[source,shell]
+----
+pnpm add -g @playwright/cli
+playwright-cli --help
+playwright-cli --version
+
+# 首次需在 Chrome 点 Allow, 但可以就下界面上的 PLAYWRIGHT_MCP_EXTENSION_TOKEN ，export 之后第二次attach 就不会要求授权了
+export PLAYWRIGHT_MCP_EXTENSION_TOKEN=XXXXXXXXXXXXX--XXXXXXXXXXXXXXXXXXXXXXXXXXX
+playwright-cli -s=jj attach --extension=chrome
+
+playwright-cli -s=jj attach --extension=chrome
+playwright-cli -s=jj goto "https://www.example.com/#/some/page"
+
+# 直接执行相关代码
+playwright-cli --raw -s=jj run-code --filename=/tmp/jj-online-pubs.js | jq
+
+# 没有环境变量，配置文件时，
+playwright-cli list --all
+playwright-cli open "https://www.baidu.com"   # 临时弹窗 从来不会 approve 弹窗
+playwright-cli close
+
+# 相关环境变量
+export PLAYWRIGHT_MCP_EXTENSION=true            # 等价于参数 --extension=chrome
+#export PLAYWRIGHT_MCP_USER_DATA_DIR=...        # 等价 userDataDir
+#export PLAYWRIGHT_MCP_CDP_ENDPOINT=...         # 等价 cdpEndpoint
+export PLAYWRIGHT_MCP_HEADLESS=false            # 等价于参数 --headed
+export PLAYWRIGHT_MCP_BROWSER=chromium          # 等价于参数 --browser chromium
+                                                # 候选值：
+                                                # "chrome"
+                                                # "firefox"
+                                                # "webkit"
+                                                # "msedge"
+                                                # "chromium"
+export PLAYWRIGHT_MCP_EXECUTABLE_PATH='/Applications/Chromium.app/Contents/MacOS/Chromium'
+export PLAYWRIGHT_MCP_EXECUTABLE_PATH='/opt/playwright/pw-browsers/chromium-1161/chrome-linux/chrome'
+                                                # 等价于 --executable-path /path/to/chrome
+
+
+# 首次 attach 时，则会 approve 弹窗
+# 该界面上会有 PLAYWRIGHT_MCP_EXTENSION_TOKEN 的值
+# URL = chrome-extension://mmlmfjhmonkocbjadbfplnigmagldckm/connect.html?mcpRelayUrl=ws%3A%2F%2F%5B%3A%3A1%5D%3A64925%2Fextension%2Fb75e96f8-453e-4ef6-98cd-a2599ca45b1c&client=%7B%22name%22%3A%22playwright-cli%22%7D&protocolVersion=2
+# 每次都启动一个 CDPRelayServer ， 生成一个随机 WebSocket 路径 UUID，
+# 读环境变量 PLAYWRIGHT_MCP_EXTENSION_TOKEN（没有就是空）；
+# 打开 connect.html，把 token（若有）拼进 URL；
+# 扩展侧拿 URL 里的 token 与 localStorage 里存的 auth-token 比对：匹配→自动连接；不匹配→报 "Invalid token provided."；URL 没带 token→显示授权页等人点。
+# localStorage 是按 origin（源）隔离的，这里的 origin 是 chrome-extension://mmlmfjhmonkocbjadbfplnigmagldckm
+# 换 chrome profile 要重新授权. 没有环境变量 PLAYWRIGHT_MCP_EXTENSION_TOKEN (或者值不匹配) 也是需要手动授权
+# 注意：此命令不受环境变量 PLAYWRIGHT_MCP_EXTENSION 影响
+# 浏览器 profile 按照 "Default", "Profile 1",  "Profile 2" ... 排序。
+# linux 上默认 profile 路径: "${HOME}/config/google-chrome/Default"
+export PLAYWRIGHT_MCP_PROFILE_DIR_NAME="Default"
+playwright-cli -s=xxx_custom_session_id attach --extension=chrome
+
+LOCAL_STORAGE_PATH="$HOME/Library/Application Support/Google/Chrome/Default/Local Storage/leveldb"
+export PLAYWRIGHT_MCP_EXTENSION_TOKEN=$(find "$LOCAL_STORAGE_PATH" -type f -exec sh -c 'tr -cs "[:print:]" "\n" < "$1"' _ {} \; 2>/dev/null | gawk '/mmlmfjhmonkocbjadbfplnigmagldckm$/ {ext=1; next} ext && /^auth-token$/ {want=1; ext=0; next} want && /^[A-Za-z0-9_-]{43}$/ {print; want=0; next} {ext=0}' | sort -u | head -1)
+
+playwright-cli -s=xxx_custom_session_id open "https://www.baidu.com"
+----
+
+配置文件
+默认自动读当前目录下的 .playwright/cli.config.json（项目级，跟着 cwd 走），也可 --config <path> 或环境变量 PLAYWRIGHT_MCP_CONFIG 指定：
+
+[source,json]
+----
+{
+  "browser": {
+    "browserName": "chromium",
+    "userDataDir": "/path/to/my-profile",
+    "cdpEndpoint": "http://127.0.0.1:9222",
+    "launchOptions": { "channel": "chrome", "headless": false },
+    "contextOptions": { "viewport": { "width": 1280, "height": 720 } }
+  },
+  "outputDir": ".playwright-cli"
+}
+----
+
+
+
+Q: playwright cli 可以操作远程主机的 chrome 吗?
+
+能。playwright-cli 有专门的 attach --cdp / --endpoint，不用起本地浏览器就能接管远端 Chrome。
+
+
+[source,shell]
+----
+$ playwright-cli -s=rmt attach --cdp=http://127.0.0.1:9336
+### Session `rmt` created, attached to `http://127.0.0.1:9336`.
+
+$ playwright-cli -s=rmt open https://example.com
+### Page
+- Page URL: https://example.com/
+- Page Title: Example Domain
+
+$ playwright-cli -s=rmt eval "document.title"
+### Result
+"Example Domain"
+
+$ playwright-cli -s=rmt close
+Browser 'rmt' closed        # 只是断开，远端 Chrome 进程还在
+----
+
+
+用法一：直连远端 CDP（最常用）
+
+[source,shell]
+----
+# 远端 启动 chrome
+# 必须非默认目录（Chrome 136+）
+google-chrome --headless=new \
+  --user-data-dir=/opt/chrome-prof \
+  --remote-debugging-port=9222
+
+# 本机连——注意 Chrome 现在只监听 127.0.0.1（--remote-debugging-address 已被忽略），所以跨机要隧道：
+ssh -N -L 9222:127.0.0.1:9222 me@10.0.0.5 &
+playwright-cli attach --cdp=http://127.0.0.1:9222 -s=rmt
+playwright-cli -s=rmt run-code --filename=/tmp/jj-online-pubs.js
+----
+
+
+用法二：接 Playwright server
+
+[source,shell]
+----
+# 远端
+npx playwright install chromium          # 版本要和 CLI 一致
+npx playwright run-server --port 3001 --host 0.0.0.0
+# 本地
+playwright-cli attach --endpoint=ws://10.0.0.5:3001/ -s=rmt
 ----

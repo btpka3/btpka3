@@ -127,6 +127,8 @@ git config core.sparseCheckout true
 # 关闭
 git sparse-checkout disable
 
+# 跨仓库全局 gitignore 文件。 一般是 ~/.config/git/ignore ， 直接生效，除非明确指定其他文件
+git config --global core.excludesFile ~/.gitignore_global
 # 列出当前
 git sparse-checkout list
 git sparse-checkout set risk-protocol

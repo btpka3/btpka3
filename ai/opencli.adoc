@@ -1,6 +1,10 @@
 * link:https://github.com/jackwener/opencli[github: jackwener/opencli]
 * link:https://opencli.info/[opencli]
 * link:https://github.com/jackwener/OpenCLI/blob/main/clis/bilibili/hot.js[bilibili/hot]
+* link:https://chromewebstore.google.com/detail/opencli/ildkmabpimmkaediidaifkhjpohdnifk[Chrome Extension: OpenCLI]
+
+* 不依赖 Playwright, 它自己实现了 CDP, 默认走的也不是 CDP 端口，而是自己的扩展
+
 
 需要先安装浏览器插件，打开浏览器，然后复用你的浏览器的登录态，完成相关ajax请求，解析数据，并将其封装成 cli.
 
@@ -14,6 +18,26 @@ embabel
 pnpm install -g @jackwener/opencli
 
 opencli --version
+# 1. 先拿 contextId（--profile 的值）
+opencli profile list 2>/dev/null | jq
+
+# 连接 浏览器的超时时间，防止浏览器没启动时长时间等待
+export OPENCLI_BROWSER_CONNECT_TIMEOUT=5
+# 2. 打开网页（后台模式，不抢前台窗口）
+export OPENCLI_WINDOW=background
+export OPENCLI_CONTEXT_ID=$(opencli profile list | jq -r '.data.profiles[0].contextId')
+echo OPENCLI_CONTEXT_ID=$OPENCLI_CONTEXT_ID
+export OPENCLI_SESSION_ID=s1
+
+# 打开网页
+export PAGE_ID=$(opencli browser open --session "${OPENCLI_SESSION_ID}" --profile "${OPENCLI_CONTEXT_ID}" "https://example.com/api/me" | jq -r ".data.page")
+
+# 读已打开页面的渲染文本
+opencli browser eval --session "${OPENCLI_SESSION_ID}" --profile "${OPENCLI_CONTEXT_ID}" --tab "${PAGE_ID}" "document.body.textContent"
+
+# 页面内同源 fetch，直接拿响应正文
+opencli browser eval --session "${OPENCLI_SESSION_ID}" --profile "${OPENCLI_CONTEXT_ID}" --tab "${PAGE_ID}" \
+  "fetch('/api/me',{credentials:'include'}).then(r=>r.text())"
 
 # 查看所有可用命令
 opencli list

@@ -222,3 +222,46 @@ link:https://opentelemetry.io/docs/zero-code/obi/[OBI]
 
 
 
+
+
+== otel-cli
+* link:https://github.com/tobert/otel-cli[tobert/otel-cli]
+* link:https://github.com/equinix-labs/otel-cli[equinix-labs/otel-cli]
+- OpenTelemetry 《link:https://github.com/open-telemetry/opentelemetry-specification/blob/main/specification/context/env-carriers.md#key-name-normalization[Environment Variables as Context Propagation Carriers]》 【Key Name Normalization】 约定了 环境变量 TRACEPARENT/TRACESTATE/BAGGAGE 的含义和命名转换机制。
+
+[source,shell]
+----
+brew install tobert/otel-cli/otel-cli
+otel-cli version
+
+# 模拟启动一个 本地的 otel-collector，输出相关信息，仅仅用来测试
+otel-cli server tui
+
+
+export OTEL_EXPORTER_OTLP_ENDPOINT=localhost:4317
+# 测试case1: 直接测试
+otel-cli exec --service my-service --name "curl google" curl https://google.com
+
+# 测试case2: 使用 TRACEPARENT
+export TRACEPARENT=00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01
+export TRACESTATE=
+export BAGGAGE=
+otel-cli exec --name "curl api" -- \
+   curl -H 'traceparent: {{traceparent}}' https://baidu.com
+
+# 测试case3: 针对长shell 脚本，把某个 shell 函数 变成一个span
+# 注意: otel-cli exec 走的是 os/exec, 直接 execve 第一个参数当可执行文件，不经过 shell, 故不支持调用 shell 函数
+# 但可以 直接用 span 的「开始/结束」语义：
+sockdir=$(mktemp -d)
+otel-cli span background --service "$0" --name "my_func" --sockdir "$sockdir" &
+sleep 0.1                      # 等 socket 就绪，实际用轮询 --sockdir 下的文件更稳
+my_func "$@"
+otel-cli span event --name "阶段完成" --attrs "step=compile" --sockdir "$sockdir"
+otel-cli span end --sockdir "$sockdir"
+
+# 或者事后补发（最简单，不需要后台进程）：
+start=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ);
+my_func "$@"
+otel-cli span --name "my_func" --start "$start" --end "$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)"
+# 注意：otel-cli 是子进程，改不了你 shell 的环境变量，所以 background 模式不会自动把 traceparent 写回给函数——如果函数内部还要 otel-cli exec 子脚本，父子链会断，得自己传。
+----

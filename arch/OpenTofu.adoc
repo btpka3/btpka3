@@ -1,0 +1,28 @@
+
+
+OpenTofu 是 Terraform 的开源分叉（fork），命令叫 tofu，读同样的 .tf 文件、同样的 state 格式，定位是「drop-in replacement」——把 terraform 换成 tofu 基本就能跑。
+
+
+* link:https://opentofu.org/[opentofu.org]
+* link:https://search.opentofu.org/#[search.opentofu.org]
+
+
+## install
+
+[source,shell]
+----
+brew update
+brew install opentofu
+tofu -version
+
+mkdir opentofu-demo
+cd opentofu-demo
+rm -rf .terraform .terraform.lock.hcl terraform.tfstate output/
+tofu init
+tofu validate
+tofu plan
+tofu apply -auto-approve
+tofu output
+tofu state list
+tofu destroy
+----

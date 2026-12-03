@@ -1,0 +1,5 @@
+* link:https://www.crossplane.io/[crossplane.io]
+
+* link:https://github.com/crossplane/crossplane[github:crossplane]
+
+* link:https://github.com/crossplane-contrib/provider-upjet-alibabacloud[provider-upjet-alibabacloud]

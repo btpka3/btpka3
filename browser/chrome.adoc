@@ -571,3 +571,23 @@ https://chromewebstore.google.com/detail/cors-unblock/lfhmikememgdcahcdlaciloanc
 - chrome://settings/cookies ： 选择"阻止第三方 Cookie"  FIXME： 影响？
 - AdBlock 插件
 - uBlock Origin  插件： 不只是广告拦截，它能基于规则列表直接阻止第三方追踪请求、Cookie 设置脚本的加载，从源头上解决问题，比单纯禁用 Cookie 更有效
+
+
+== 浏览器扩展
+
+自定义 udd 的 External Extensions 读取路径：
+
+- 用户级 <udd>/External Extensions/  （~/.config/google-chrome/External Extensions/）
+- /opt/chrome-for-testing/chrome-linux64/extensions/ #  二进制同级目录， 唯一生效的全局位，对所有 udd 生效
+- 全新 udd、不带 --load-extension，仅全局位 crx+JSON
+
+User data dir
+- ~/.config/google-chrome-for-testing       # Chrome for Testing 本体
+- ~/.cache/ms-playwright/mcp-chrome-profile # playwright
+- "$HOME/Library/Application Support/Google/Chrome"  # MacOS
+
+== CDP
+
+品牌版 Google Chrome（136+，2025-03 起）：出于安全加固（防恶意程序借 DevTools 协议劫持用户真实 profile），
+`--remote-debugging-port` / `--remote-debugging-pipe` 在默认 user data dir 上被禁用，
+必须显式指定一个非默认 `--user-data-dir`` 才能开 CDP。

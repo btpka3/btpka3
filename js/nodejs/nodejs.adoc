@@ -303,3 +303,49 @@ https://github.com/jdx/mise
 https://github.com/tj/n
 
 
+
+
+
+## inspector
+link:https://nodejs.org/api/inspector.html[inspector]
+
+[source,shell]
+----
+# 1. 先看进程外部内存（不需要 attach，RSS ≠ V8 堆，仅作对照）
+ps -o pid,rss,vsz,etime -p <pid>
+grep -E 'VmRSS|VmSwap' /proc/<pid>/status
+
+# 2. 给运行中进程开 inspector（不重启）
+kill -USR1 <pid>
+ss -ltnp | grep 9229                      # 确认 127.0.0.1:9229 已监听
+curl -s http://127.0.0.1:9229/json/list   # 拿 webSocketDebuggerUrl
+
+# 3. 一条命令求值 process.memoryUsage()（Node ≥22 自带 WebSocket 客户端）
+WS=$(curl -s http://127.0.0.1:9229/json/list | jq -r '.[0].webSocketDebuggerUrl')
+
+node -e '
+const ws = new WebSocket(process.argv[1]);
+ws.onopen = () => ws.send(JSON.stringify({
+  id: 1, method: "Runtime.evaluate",
+  params: { expression: "JSON.stringify(process.memoryUsage())", returnByValue: true }
+}));
+ws.onmessage = (e) => {
+  const m = JSON.parse(e.data);
+  if (m.id === 1) { console.log(JSON.parse(m.result.result.value)); ws.close(); }
+};' "$WS"
+# 示例输出
+{"rss":4211097600,"heapTotal":4103143424,"heapUsed":3960123456,"external":28311552,"arrayBuffers":25165824}
+
+# 4. 加强版：一次拿全堆统计 + 分空间明细（定位是哪块空间涨）
+JSON.stringify({
+  mem: process.memoryUsage(),
+  heap: require("v8").getHeapStatistics(),
+  spaces: require("v8").getHeapSpaceStatistics()
+}, null, 2)
+
+# 5. 周期采样留曲线（崩溃循环场景）
+while kill -0 <pid> 2>/dev/null; do
+  echo "$(date +%T) $(node -e '...同上...')" >> /tmp/mem-<pid>.log
+  sleep 10
+done
+----

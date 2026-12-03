@@ -69,3 +69,54 @@ git -C "$(brew --repo homebrew/core)" remote set-url origin https://mirrors.tuna
 brew update
 ----
 
+
+
+== 自定义仓库
+
+. 创建公司内网 tap 仓库
++
+[source,shell]
+----
+homebrew-company/          # 仓库名必须 homebrew-xxx
+└── Formula/
+    ├── mytool.rb
+    └── othertool.rb
+----
++
+一个最小 formula 示例 Formula/mytool.rb：
++
+[source,ruby]
+----
+class Mytool < Formula
+  desc "Internal tool"
+  homepage "https://git.company.com/tools/mytool"
+  url "https://git.company.com/tools/mytool/releases/download/v1.0.0/mytool-1.0.0.tar.gz"
+  sha256 "xxxxx..."
+  license "MIT"
+
+  def install
+    bin.install "mytool"
+  end
+end
+----
+
+. 用户端添加 tap
++
+[source,shell]
+----
+# 完整 URL 方式
+brew tap company git@git.company.com:tools/homebrew-company.git
+
+# 或短名方式（会自动映射到 GitHub，内网需配 HOMEBREW_GITHUB_API_URL 或直接给 URL）
+brew tap company/tools https://git.company.com/tools/homebrew-company.git
+----
+
+. 内网 Git 认证
++
+如果内网 Git 需要认证，推荐用 SSH key 或配置 Git credential：
++
+[source,shell]
+----
+# SSH 方式（最省事）
+git config --global url."git@git.company.com:".insteadOf "https://git.company.com/"
+----

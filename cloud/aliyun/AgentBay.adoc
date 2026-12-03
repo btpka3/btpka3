@@ -1,0 +1,102 @@
+
+* link:https://agentbay.console.aliyun.com/overview[Web控制台:无影AgentBay]
+* link:https://help.aliyun.com/zh/agentbay/developer-reference/manage-images-through-agentbay-cli[AgentBay CLI使用手册]
+* link:https://github.com/aliyun/agentbay-cli[github: agentbay-cli]
+* link:https://github.com/agentbay-ai/wuying-agentbay-sdk[agentbay-ai/wuying-agentbay-sdk]
+** maven GAV : link:https://central.sonatype.com/artifact/com.aliyun/agentbay-sdk[com.aliyun:agentbay-sdk]
+** link:https://github.com/agentbay-ai/wuying-agentbay-sdk/blob/main/java/agentbay/src/main/java/com/aliyun/agentbay/examples/BrowserContextLoginPersistenceExample.java[BrowserContextLoginPersistenceExample]
+
+
+## cli
+
+
+
+[source,shell]
+----
+GENTBAY_ACCESS_KEY_ID   AGENTBAY_ACCESS_KEY_SECRET
+
+export AGENTBAY_ACCESS_KEY_ID=LTAI...
+export AGENTBAY_ACCESS_KEY_SECRET=...
+# 如果是 STS 临时凭证，再加：
+# export AGENTBAY_ACCESS_KEY_SESSION_TOKEN=...
+
+agentbay apikey list -v
+
+----
+
+
+## mcp
+* link:https://mcp2cli.dev/[mcp2cli.dev]
+
+[source,shell]
+----
+curl -fsSL https://mcp2cli.dev/install.sh | sh
+
+mcp2cli --version
+
+#################################### 创建配置
+KEY=$(tr -d '\r\n' < ~/.agentbay.<profile>.apikey)
+
+mcp2cli config init \
+  --name agentbay \
+  --transport streamable-http \
+  --endpoint "https://agentbay.wuying.aliyuncs.com/v2/mcp?APIKEY=$KEY&IMAGEID=linux_latest" \
+  --force
+
+# 端点里含密钥，收紧权限
+chmod 600 "$HOME/Library/Application Support/org.tsok.mcp2cli/configs/agentbay.yaml"
+
+mcp2cli config list
+mcp2cli agentbay doctor
+mcp2cli agentbay ls --json | jq '.data.tools | length'
+mcp2cli agentbay --help
+
+#################################### 端到端测试
+# 建沙箱
+mcp2cli agentbay create_sandbox --json --non-interactive --timeout 300
+# → data.result.content[0].text = s-04pomkj51h28wm7q2
+
+# 执行命令
+export SANDBOX_ID=s-04pomkj51h28wm7q2
+mcp2cli agentbay shell \
+  --sandbox-id "${SANDBOX_ID}" \
+  --command "uname -m; echo OK_FROM_AGENTBAY; whoami" \
+  --timeout-ms 15000 --json
+
+# → {"exit_code":0,"stdout":"x86_64\nOK_FROM_AGENTBAY\nwuying\n"}
+
+# 释放
+mcp2cli agentbay kill_sandbox --sandbox-id ${SANDBOX_ID} --json
+# → release resource success
+----
+
+
+### 浏览器
+[source,shell]
+----
+
+#################################### 创建配置
+KEY=$(tr -d '\r\n' < ~/.agentbay.<profile>.apikey)
+
+mcp2cli config init --name agentbay-browser --transport streamable-http \
+  --endpoint "https://agentbay.wuying.aliyuncs.com/v2/mcp?APIKEY=$KEY&IMAGEID=browser_latest" \
+  --force
+chmod 600 "$HOME/Library/Application Support/org.tsok.mcp2cli/configs/agentbay-browser.yaml"
+
+mcp2cli agentbay-browser ls --json | jq '.data.tools | length'   # 59
+
+#################################### 端到端测试
+SID=$(mcp2cli agentbay-browser create_sandbox --json | jq -r '.data.result.content[0].text')
+
+# 注意：工具自己的 --url 会被 mcp2cli 的全局 --url 吃掉，必须用 --args-json
+mcp2cli agentbay-browser browser_navigate --sandbox-id $SID \
+  --args-json '{"url":"https://example.com"}' --json
+
+mcp2cli agentbay-browser browser_take_screenshot --sandbox-id $SID --json
+mcp2cli agentbay-browser kill_sandbox --sandbox-id $SID --json
+
+#################################### 端到端测试
+URL=$(mcp2cli agentbay-browser get_sandbox_url --sandbox-id $SID --json \
+  | jq -r '.data.result.content[0].text')
+open "$URL"
+----

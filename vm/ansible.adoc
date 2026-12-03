@@ -9,6 +9,13 @@ ansible 基于 Python的自动化运维工具。
 - kubernetes 文档中提到的一种安装方式是通过 link:https://github.com/kubernetes-sigs/kubespray [kubespray] 安装，
  而 kubespray 是使用了 ansible-playbook 来进行相应的安装工作。
 
+- link:https://github.com/alibaba/alibaba.alicloud[alibaba.alicloud]
+
+* 依赖 footmark（阿里早年自研的 Python SDK）。 这个 SDK 基本停更了，所以新产品不会往 Ansible 里加模块。
+
+* collection 版本停在 alibaba.alicloud 1.2.0（galaxy.yml 实测），GitHub Release 最后一条是 2022-07-18；仓库代码 2026-08 还有零散 push，但没再出过版本。requires_ansible: ">=2.9.0"。
+
+* 云资源本身 建议走 Terraform，阿里云有支持； Ansible 留给机器内部配置——装 Logtail agent、改 nginx、分发配置这类"进机器执行"的事
 
 == MacOS 安装
 

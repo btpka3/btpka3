@@ -20,6 +20,11 @@ QoderWork 本身运行在你本机的 secure workspace 里，没有使用 Docker
 
 [source,shell]
 ----
+# 安装
+curl -fsSL https://qoder.com/install | bash
+# 更新
+qodercli update
+qodercli --version
 # 执行命令（包含额外指令）
 qodercli -p '/review 重点检查注释覆盖情况'
 
